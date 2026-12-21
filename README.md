@@ -11,11 +11,16 @@ A quiet, typeset library in the Omarchy bar: full books set as pages instead of 
 - Fyodor Dostoevsky — *Notes from Underground*, *Crime and Punishment*, *The Brothers Karamazov*, *Demons*, *The Idiot*, *Poor Folk*, *White Nights*, *The Gambler*, *The Grand Inquisitor* and *The Dream of a Ridiculous Man*
 - Leo Tolstoy — *War and Peace*, *Anna Karenina*, *The Death of Ivan Ilyich*, *The Heavenly Christmas Tree*, *Where Love Is, God Is*, *The Young Tsar*, *A Confession*
 - Franz Kafka — *The Metamorphosis*
-- Anton Chekhov — *The Duel*, *The Queen of Spades* (Pushkin), Gogol's *Dead Souls*, Turgenev's *Fathers and Sons*
+- Anton Chekhov — *The Duel*
+- Alexander Pushkin — *The Queen of Spades*
+- Nikolai Gogol — *Dead Souls*
+- Ivan Turgenev — *Fathers and Sons*
 - Bram Stoker — *Dracula*; Mary Shelley — *Frankenstein*; Arthur Conan Doyle — *The Adventures of Sherlock Holmes*
 - H. G. Wells, H. P. Lovecraft, Edgar Allan Poe, Charles Dickens, Jules Verne, John Milton, William Blake, Dante Alighieri, W. B. Yeats, Swami Vivekananda, Thomas à Kempis, Marcus Aurelius and more.
 
 Complete list, source URLs, licenses and edition notes are in [data/library.json](data/library.json), [LICENSES.md](LICENSES.md) and [SOURCE-STATUS.md](SOURCE-STATUS.md). Public-domain status was checked for each work; no modern protected translations are included.
+
+Illustrated plate works such as Blake's *The Book of Job* appear as their plate captions in this page reader; the plate images remain on the website.
 
 ## Install
 
