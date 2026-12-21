@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "Model.js" as Model
 
 // The library shelf: every complete public-domain edition, grouped by
@@ -52,7 +51,7 @@ Item {
   function placeLabel(id, chapter) {
     var book = library.shelfBook(id);
     var title = book ? book.title : (Model.canonBook(id) || {}).name || id;
-    var titles = book && book.chapterTitles && book.chapterTitles[id];
+    var titles = book && book.chapterTitles;
     var part = titles && titles[chapter - 1];
     return part && part !== title ? title + " · " + part : title;
   }
@@ -119,7 +118,7 @@ Item {
         for (var b = 0; b < Math.min(5, library.bookmarks.length); b++) out.push(library.placeRow(library.bookmarks[b], ""));
       }
     }
-    library.rows = out.concat(library.catalogRows(library.query));
+    library.rows = out.concat(library.catalogRows(library.typedReference ? library.typedReference.book : library.query));
   }
 
   function placeRow(place, note) {
@@ -149,7 +148,6 @@ Item {
   // Opens on the book being read. `jump` starts in the field, ready for a
   // reference; otherwise the cursor starts on the chapters of that book.
   function show(jump) {
-    library.query = "";
     field.text = "";
     library.digits = "";
     library.rebuild();
@@ -158,9 +156,15 @@ Item {
     if (jump || library.cursor < 0 || !library.row || library.row.chapters < 2) library.focusList();
     else { library.pane = "chapters"; library.focusGrid(); }
     Qt.callLater(function() {
-      list.positionViewAtIndex(Math.max(0, library.cursor), ListView.Center);
-      grid.positionViewAtIndex(Math.max(0, library.chapterCursor), GridView.Contain);
+      library.positionBooks();
+      grid.positionViewAtIndex(library.chapterCursor, GridView.Contain);
     });
+  }
+
+  // Start on a whole row while keeping the open book near the middle.
+  function positionBooks() {
+    var before = Math.floor((list.visibleRows - 1) / 2);
+    list.positionViewAtIndex(Math.max(0, library.cursor - before), ListView.Beginning);
   }
 
   function indexOfBook(id) {
@@ -195,11 +199,16 @@ Item {
   }
 
   function setQuery(text) {
+    field.text = text;
+  }
+
+  function filterBooks(text) {
+    // Resolve the typed part before rebuilding the visible rows for this keystroke.
     library.query = text;
     library.rebuild();
     // The best answer to what was typed, or the book being read.
     var best = -1, rank = 0;
-    if (text.trim() !== "") {
+    if (library.query.trim() !== "") {
       var wanted = library.typedReference ? library.typedReference.book : "";
       for (var i = 0; i < library.rows.length; i++) {
         if (library.rows[i].type !== "book") continue;
@@ -209,7 +218,10 @@ Item {
     } else best = library.indexOfBook(library.currentBook);
     library.cursor = best;
     library.syncChapterCursor();
-    Qt.callLater(function() { list.positionViewAtIndex(Math.max(0, library.cursor), text.trim() === "" ? ListView.Center : ListView.Contain); });
+    Qt.callLater(function() {
+      library.positionBooks();
+      grid.positionViewAtIndex(library.chapterCursor, GridView.Contain);
+    });
   }
 
   function openChapter(index) {
@@ -217,6 +229,20 @@ Item {
     if (!current) return;
     var position = Math.max(0, Math.min(current.chapters - 1, index));
     library.opened(current.id, current.first + position, 0);
+  }
+
+  // A click on a shelf row opens what it names. Places return where they
+  // point; books open their selected reading part without a second click.
+  function openRow(index) {
+    if (!selectable(index)) return;
+    library.cursor = index;
+    library.syncChapterCursor();
+    var current = library.row;
+    if (current.type === "place") library.opened(current.id, current.chapter, current.verse || 0);
+    else {
+      library.pane = "chapters";
+      library.openChapter(library.chapterCursor);
+    }
   }
 
   // Enter in the field.
@@ -265,7 +291,7 @@ Item {
       }
       return;
     }
-    if (/^[a-zA-Z]$/.test(text)) {
+    if (/^[a-zA-ZА-Яа-яЁё]$/.test(text)) {
       library.focusList();
       field.text = text;
     }
@@ -284,21 +310,28 @@ Item {
   onRecentChanged: if (visible) rebuild()
 
   // ---- Layout ----------------------------------------------------------
-  readonly property int inset: Math.max(Style.space(24), Math.round((width - Style.space(1040)) / 2))
-  readonly property int listWidth: Math.min(Style.space(330), Math.round((width - inset * 2) * 0.42))
+  readonly property int inset: theme.inset(width, 1080)
+  readonly property bool narrow: width < Style.space(570)
+  readonly property bool compact: narrow || height < Style.space(390)
+  readonly property int gap: Style.space(narrow ? 12 : width > Style.space(900) ? 36 : 22)
+  readonly property int listWidth: Math.round((width - inset * 2 - gap * 2) * 0.41)
+  readonly property var edition: row ? shelfBook(row.id) : null
+  readonly property int part: row ? row.first + chapterCursor : 0
+  readonly property bool resume: row !== null && (row.type === "place" ? part === row.chapter
+    : row.id === currentBook && part === currentChapter)
 
-  TextField {
+  LibraryField {
     id: field
-    anchors { left: parent.left; right: parent.right; top: parent.top }
+    theme: library.theme
+    anchors { left: parent.left; right: recentButton.visible ? recentButton.left : parent.right; top: parent.top }
     anchors.leftMargin: library.inset
-    anchors.rightMargin: library.inset
-    anchors.topMargin: Style.space(14)
-    placeholderText: "Filter by title or author · Title 12 opens a reading part"
-    foreground: library.theme.strong
-    accent: library.theme.accent
-    font.family: library.theme.ui
-    trailingPadding: hint.visible ? hint.width + Style.space(20) : 0
-    onTextChanged: library.setQuery(text)
+    anchors.rightMargin: recentButton.visible ? Style.space(12) : library.inset
+    anchors.topMargin: Style.space(library.compact ? 12 : 22)
+    placeholderText: library.narrow ? "Title or author" : "Find a book by title or author"
+    hint: library.typedReference ? "Enter  ·  " + library.placeLabel(library.typedReference.book, library.typedReference.chapter)
+      : text === "" ? "Try “dracula 12”" : ""
+    onActiveFocusChanged: if (activeFocus) library.pane = "list"
+    onTextChanged: library.filterBooks(text)
     Keys.onPressed: function(event) {
       if (event.key === Qt.Key_Escape) { library.back(); event.accepted = true; }
       else if (event.key === Qt.Key_Down) { library.moveCursor(1); event.accepted = true; }
@@ -309,22 +342,21 @@ Item {
         event.accepted = true;
       }
     }
+  }
 
-    Text {
-      id: hint
-      visible: library.typedReference !== null
-      anchors.right: parent.right
-      anchors.rightMargin: Style.space(12)
-      anchors.verticalCenter: parent.verticalCenter
-      textFormat: Text.PlainText
-      text: {
-        var typed = library.typedReference;
-        if (!typed) return "";
-        return "↵  " + library.placeLabel(typed.book, typed.chapter);
-      }
-      color: library.theme.accent
-      font.family: library.theme.ui
-      font.pixelSize: Style.font.bodySmall
+  Pill {
+    id: recentButton
+    visible: library.recent.length > 0 && !library.query && library.width >= Style.space(360)
+    anchors.right: parent.right
+    anchors.rightMargin: library.inset
+    anchors.verticalCenter: field.verticalCenter
+    theme: library.theme
+    text: "Recent"
+    onClicked: {
+      library.focusList();
+      list.positionViewAtBeginning();
+      library.cursor = 1;
+      library.syncChapterCursor();
     }
   }
 
@@ -333,10 +365,12 @@ Item {
     id: list
     anchors { left: parent.left; top: field.bottom; bottom: parent.bottom }
     anchors.leftMargin: library.inset
-    anchors.topMargin: Style.space(12)
-    anchors.bottomMargin: Style.space(10)
+    anchors.topMargin: Style.space(library.compact ? 12 : 22)
+    anchors.bottomMargin: Style.space(14)
     width: library.listWidth
     clip: true
+    readonly property int visibleRows: Math.max(1, Math.round(height / Style.space(library.narrow ? 50 : 56)))
+    readonly property int rowHeight: Math.max(Style.space(46), Math.floor(height / visibleRows))
     model: library.rows
     boundsBehavior: Flickable.StopAtBounds
 
@@ -350,76 +384,31 @@ Item {
       readonly property bool reading: modelData.type === "book" && modelData.id === library.currentBook
 
       width: list.width
-      height: modelData.type === "group" ? Style.space(index === 0 ? 26 : 40)
-        : (modelData.type === "section" ? Style.space(24) : Style.space(28))
+      height: index === 0 && !pick ? Style.space(34) : list.rowHeight
 
-      // A testament.
-      Item {
-        visible: entry.modelData.type === "group"
-        anchors.fill: parent
-
-        Caps {
-          anchors.left: parent.left
-          anchors.leftMargin: Style.space(8)
-          anchors.right: tally.left
-          anchors.rightMargin: Style.space(8)
-          anchors.bottom: parent.bottom
-          anchors.bottomMargin: Style.space(7)
-          text: entry.modelData.title || ""
-          color: library.theme.strong
-          font.family: library.theme.ui
-        }
-
-        Text {
-          id: tally
-          anchors.right: parent.right
-          anchors.rightMargin: Style.space(10)
-          anchors.bottom: parent.bottom
-          anchors.bottomMargin: Style.space(7)
-          textFormat: Text.PlainText
-          text: {
-            var data = entry.modelData;
-            if (data.type !== "group" || data.count < 0) return "";
-            return String(data.total);
-          }
-          color: library.theme.faint
-          font.family: library.theme.ui
-          font.pixelSize: Style.font.caption
-        }
-
-        Rectangle {
-          anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-          anchors.leftMargin: Style.space(8)
-          anchors.rightMargin: Style.space(8)
-          height: Math.max(1, Style.spacing.hairline)
-          color: library.theme.rule
-        }
-      }
-
-      // Law, History, Wisdom…
       Text {
-        visible: entry.modelData.type === "section"
+        visible: !entry.pick
         anchors.left: parent.left
         anchors.leftMargin: Style.space(8)
+        anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Style.space(3)
+        anchors.bottomMargin: Style.space(8)
         textFormat: Text.PlainText
         text: entry.modelData.title || ""
-        color: library.theme.muted
-        font.family: library.theme.serif
-        font.italic: true
-        font.pixelSize: Style.font.body
+        color: library.theme.strong
+        font.family: library.theme.ui
+        font.pixelSize: library.theme.body
+        font.weight: Font.DemiBold
+        elide: Text.ElideRight
       }
 
-      // A book, or a place to go back to.
       Rectangle {
         visible: entry.pick
         anchors.fill: parent
-        anchors.topMargin: 1
-        anchors.bottomMargin: 1
-        radius: Style.cornerRadius
-        color: entry.atCursor ? library.theme.hover : (rowMouse.containsMouse ? library.theme.wash : "transparent")
-        border.width: entry.atCursor && library.pane === "list" ? Math.max(1, Style.space(1)) : 0
+        anchors.margins: 1
+        radius: library.theme.radius
+        color: entry.atCursor ? library.theme.selection : rowMouse.containsMouse ? library.theme.hover : "transparent"
+        border.width: entry.atCursor && library.pane === "list" ? library.theme.hairline : 0
         border.color: library.theme.accent
 
         Rectangle {
@@ -428,42 +417,39 @@ Item {
           anchors.leftMargin: Style.space(3)
           anchors.verticalCenter: parent.verticalCenter
           width: Style.space(3)
-          height: Style.space(12)
+          height: Style.space(21)
           radius: width / 2
           color: library.theme.accent
         }
 
-        Text {
-          id: nameText
-          anchors.left: parent.left
-          anchors.leftMargin: Style.space(14)
-          anchors.right: trail.left
-          anchors.rightMargin: Style.space(8)
+        Column {
+          x: Style.space(13)
+          width: parent.width - x - Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
-          textFormat: Text.PlainText
-          text: entry.pick ? entry.modelData.name : ""
-          color: entry.modelData.available === false ? library.theme.muted : (entry.reading || entry.atCursor ? library.theme.strong : library.theme.ink)
-          font.family: library.theme.label
-          font.pixelSize: Style.font.subtitle + 1
-          font.weight: entry.reading ? Font.DemiBold : Font.Normal
-          elide: Text.ElideRight
-        }
+          spacing: Style.space(3)
 
-        Text {
-          id: trail
-          anchors.right: parent.right
-          anchors.rightMargin: Style.space(10)
-          anchors.verticalCenter: parent.verticalCenter
-          textFormat: Text.PlainText
-          text: {
-            var data = entry.modelData;
-            if (!entry.pick) return "";
-            if (data.type === "place") return data.note || "";
-            return String(data.chapters) + (data.chapters === 1 ? " part" : " parts");
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: entry.pick ? entry.modelData.name : ""
+            color: entry.atCursor ? library.theme.accent : library.theme.strong
+            font.family: library.theme.ui
+            font.pixelSize: library.theme.body
+            font.weight: entry.atCursor || entry.reading ? Font.Bold : Font.Medium
+            elide: Text.ElideRight
           }
-          color: entry.modelData.available === false ? library.theme.soft : library.theme.faint
-          font.family: library.theme.ui
-          font.pixelSize: Style.font.caption
+
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: entry.modelData.type === "place"
+              ? "Part " + entry.modelData.chapter + (entry.modelData.verse ? "  ·  ¶" + entry.modelData.verse : "")
+              : entry.modelData.author || ""
+            color: library.theme.muted
+            font.family: library.theme.ui
+            font.pixelSize: library.theme.caption
+            elide: Text.ElideRight
+          }
         }
 
         MouseArea {
@@ -471,13 +457,7 @@ Item {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          onClicked: {
-            library.cursor = entry.index;
-            library.syncChapterCursor();
-            if (entry.modelData.type === "place") library.opened(entry.modelData.id, entry.modelData.chapter, entry.modelData.verse);
-            else if (entry.modelData.chapters < 2) library.opened(entry.modelData.id, entry.modelData.first, 0);
-            else { library.pane = "chapters"; library.focusGrid(); }
-          }
+          onClicked: library.openRow(entry.index)
         }
       }
     }
@@ -485,102 +465,129 @@ Item {
 
   Text {
     visible: library.rows.length === 0
-    anchors.horizontalCenter: list.horizontalCenter
-    anchors.top: list.top
-    anchors.topMargin: Style.space(40)
-    width: list.width - Style.space(24)
+    anchors.centerIn: parent
+    width: parent.width - library.inset * 2
     horizontalAlignment: Text.AlignHCenter
-    wrapMode: Text.WordWrap
     textFormat: Text.PlainText
-    text: "No book is called “" + library.query.trim() + "”."
+    text: "No books found. Try another title or author."
     color: library.theme.muted
-    font.family: library.theme.serif
-    font.italic: true
-    font.pixelSize: Style.font.subtitle + 1
+    font.family: library.theme.ui
+    font.pixelSize: library.theme.heading
+    wrapMode: Text.WordWrap
   }
 
   Rectangle {
+    visible: library.row !== null
     anchors.left: list.right
-    anchors.leftMargin: Style.space(18)
+    anchors.leftMargin: library.gap
     anchors.top: list.top
     anchors.bottom: list.bottom
-    width: Math.max(1, Style.spacing.hairline)
+    width: library.theme.hairline
     color: library.theme.rule
   }
 
-  // ---- The book under the cursor ---------------------------------------
   Item {
     id: detail
     anchors { left: list.right; right: parent.right; top: list.top; bottom: list.bottom }
-    anchors.leftMargin: Style.space(38)
+    anchors.leftMargin: library.gap * 2
     anchors.rightMargin: library.inset
     visible: library.row !== null
+    clip: true
 
-    Caps {
-      id: detailEyebrow
+    Column {
+      id: summary
       width: parent.width - (detailCover.visible ? detailCover.width + Style.space(16) : 0)
-      y: Style.space(4)
-      text: library.row ? (library.row.section ? library.row.group + " · " + library.row.section : library.row.group) : ""
-      color: library.theme.muted
-      font.family: library.theme.ui
-    }
+      spacing: Style.space(library.compact ? 4 : 8)
 
-    Text {
-      id: detailTitle
-      anchors.top: detailEyebrow.bottom
-      anchors.topMargin: Style.space(6)
-      width: parent.width - (detailCover.visible ? detailCover.width + Style.space(16) : 0)
-      textFormat: Text.PlainText
-      text: library.row ? library.row.name || "" : ""
-      color: library.theme.strong
-      font.family: library.theme.label
-      font.pixelSize: Style.font.display
-      font.weight: Font.Medium
-      // A long name is set smaller before it is cut short.
-      fontSizeMode: Text.HorizontalFit
-      minimumPixelSize: Style.font.heading
-      elide: Text.ElideRight
-    }
-
-    Text {
-      id: detailNote
-      anchors.top: detailTitle.bottom
-      anchors.topMargin: Style.space(4)
-      width: parent.width - (detailCover.visible ? detailCover.width + Style.space(16) : 0)
-      textFormat: Text.PlainText
-      wrapMode: Text.WordWrap
-      text: {
-        var data = library.row;
-        if (!data) return "";
-        var count = data.chapters === 1 ? "One reading part" : data.chapters.toLocaleString(Qt.locale(), "f") + " reading parts";
-        return [data.author, data.written, count].filter(function(item) { return item && String(item).length > 0; }).join(" · ");
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: library.edition ? library.edition.title : ""
+        color: library.theme.strong
+        font.family: library.theme.label
+        font.pixelSize: library.compact ? library.theme.heading + 2 : library.theme.title
+        font.letterSpacing: -0.5
+        wrapMode: Text.Wrap
+        maximumLineCount: library.compact ? 2 : 3
+        elide: Text.ElideRight
       }
-      color: library.theme.muted
-      font.family: library.theme.ui
-      font.pixelSize: Style.font.bodySmall
+
+      Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        text: library.row ? [library.row.author, library.row.written].filter(Boolean).join("  ·  ") : ""
+        color: library.theme.muted
+        font.family: library.theme.ui
+        font.pixelSize: library.theme.body
+        wrapMode: Text.Wrap
+        maximumLineCount: library.compact ? 1 : 2
+        elide: Text.ElideRight
+      }
+
+      Text {
+        visible: text !== "" && !library.compact
+        width: parent.width
+        textFormat: Text.PlainText
+        text: library.edition && library.edition.translator ? "Translated by " + library.edition.translator : ""
+        color: library.theme.muted
+        font.family: library.theme.ui
+        font.pixelSize: library.theme.caption
+        elide: Text.ElideRight
+      }
+
+      Pill {
+        theme: library.theme
+        primary: true
+        maxWidth: parent.width
+        text: library.resume ? "Continue reading" : library.row && library.row.chapters === 1 ? "Read book" : "Read part " + library.part
+        onClicked: {
+          if (library.resume && library.row.type === "place") library.accept();
+          else if (library.resume) library.dismissed();
+          else library.openChapter(library.chapterCursor);
+        }
+      }
     }
 
     Image {
       id: detailCover
-      visible: !!(library.row && library.row.type === "book" && library.row.cover)
+      visible: !!(library.row && library.row.cover) && !library.compact && detail.width >= Style.space(330)
       anchors.right: parent.right
-      anchors.top: detailEyebrow.top
-      width: Style.space(74)
-      height: Style.space(104)
+      width: Style.space(detail.width > Style.space(500) ? 100 : 76)
+      height: Math.round(width * 1.45)
       fillMode: Image.PreserveAspectFit
+      verticalAlignment: Image.AlignTop
       source: visible ? Qt.resolvedUrl(library.row.cover) : ""
       asynchronous: true
-      cache: true
+    }
+
+    Text {
+      id: parts
+      y: Math.max(summary.height, detailCover.visible ? detailCover.height : 0) + Style.space(library.compact ? 10 : 24)
+      width: parent.width
+      textFormat: Text.PlainText
+      text: {
+        if (!library.row) return "";
+        var titles = library.edition && library.edition.chapterTitles;
+        var title = titles && titles[library.part - 1];
+        if (library.row.chapters === 1) return "1 part";
+        return library.row.chapters + " parts" + (title ? "   ·   " + title : "");
+      }
+      elide: Text.ElideRight
+      color: library.theme.strong
+      font.family: library.theme.ui
+      font.pixelSize: library.theme.body
+      font.weight: Font.DemiBold
     }
 
     GridView {
       id: grid
-      anchors { left: parent.left; right: parent.right; top: detailNote.bottom; bottom: gridHint.top }
-      anchors.topMargin: Style.space(16)
+      anchors { left: parent.left; right: parent.right; top: parts.bottom; bottom: parent.bottom }
+      anchors.topMargin: Style.space(8)
       anchors.bottomMargin: Style.space(8)
-      readonly property int columns: Math.max(4, Math.floor(width / Style.space(46)))
+      readonly property int columns: Math.max(1, Math.floor(width / Style.space(48)))
       cellWidth: Math.floor(width / columns)
-      cellHeight: Style.space(36)
+      cellHeight: Style.space(library.compact ? 35 : 40)
+      currentIndex: library.chapterCursor
       clip: true
       boundsBehavior: Flickable.StopAtBounds
       model: library.row ? library.row.chapters : 0
@@ -591,7 +598,7 @@ Item {
         required property int index
         readonly property int number: (library.row ? library.row.first : 1) + index
         readonly property bool reading: library.row !== null && library.row.id === library.currentBook && number === library.currentChapter
-        readonly property bool atCursor: library.pane === "chapters" && index === library.chapterCursor
+        readonly property bool atCursor: (library.pane === "chapters" || library.typedReference !== null) && index === library.chapterCursor
         readonly property bool read: library.row !== null && library.seen[library.row.id + ":" + number] === true
 
         width: grid.cellWidth
@@ -600,9 +607,9 @@ Item {
         Rectangle {
           anchors.fill: parent
           anchors.margins: Style.space(2)
-          radius: Style.cornerRadius
-          color: cell.reading ? library.theme.accentWash : (cell.atCursor || cellMouse.containsMouse ? library.theme.hover : "transparent")
-          border.width: cell.atCursor ? Math.max(1, Style.space(1)) : 0
+          radius: library.theme.smallRadius
+          color: cell.atCursor || cell.reading ? library.theme.selection : cellMouse.containsMouse ? library.theme.hover : library.theme.raised
+          border.width: cell.atCursor ? library.theme.hairline : 0
           border.color: library.theme.accent
 
           Text {
@@ -611,8 +618,8 @@ Item {
             text: cell.number
             color: cell.reading ? library.theme.accent : (cell.read || cell.atCursor ? library.theme.strong : library.theme.soft)
             font.family: library.theme.ui
-            font.pixelSize: Style.font.body
-            font.bold: cell.reading
+            font.pixelSize: library.theme.body
+            font.bold: cell.reading || cell.atCursor
           }
 
           Rectangle {
@@ -621,7 +628,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Style.space(4)
             width: Style.space(8)
-            height: Math.max(1, Style.spacing.hairline)
+            height: library.theme.hairline
             color: library.theme.muted
           }
         }
@@ -634,21 +641,6 @@ Item {
           onClicked: library.openChapter(cell.index)
         }
       }
-    }
-
-    Text {
-      id: gridHint
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      textFormat: Text.PlainText
-      elide: Text.ElideRight
-      text: library.pane === "chapters"
-        ? "↵ open · type a number · Esc books"
-        : (library.row && library.row.chapters > 1 ? "↑↓ book · ↵ its chapters · Esc close" : "↑↓ book · ↵ open · Esc close")
-      color: library.theme.faint
-      font.family: library.theme.ui
-      font.pixelSize: Style.font.caption
     }
   }
 }

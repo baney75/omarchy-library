@@ -49,17 +49,19 @@ for i in {1..120}; do
   sleep 0.1
 done
 if [[ $(panel ready 2>/dev/null || true) != yes ]]; then cat panel.log >&2; exit 1; fi
-for view in reader library search fullscreen dracula divine quote quote-show keys library-filter search-results search-open; do
+for view in reader library search card-results card-keys type fullscreen dracula divine divine-click quote quote-show keys \
+    library-filter search-results search-open library-goto goto-open highlight note light-shelf theme; do
   result=$(panel renderView "$view")
   [[ $result == ok ]] || { echo "view $view failed: $result" >&2; cat panel.log >&2; exit 1; }
   sleep 0.7
   grim -o HEADLESS-1 "shots/$view.png"
 done
-if grep -E 'ERROR|TypeError|ReferenceError|Binding loop|WARN.*(ReaderPanel|Library|Pages|SearchView|KeysView)\.qml' panel.log >&2; then exit 1; fi
+if grep -E 'ERROR|TypeError|ReferenceError|Binding loop|WARN.*(ReaderPanel|Library|LibraryField|Pages|SearchView|KeysView|TypeMenu|Pill|Book|Caps|Theme)\.qml' panel.log >&2; then exit 1; fi
 if cmp -s shots/reader.png shots/library.png ||
    cmp -s shots/reader.png shots/search.png ||
    cmp -s shots/library.png shots/fullscreen.png ||
    cmp -s shots/library.png shots/dracula.png ||
+   cmp -s shots/divine.png shots/divine-click.png ||
    cmp -s shots/dracula.png shots/divine.png ||
    cmp -s shots/dracula.png shots/quote-show.png ||
    cmp -s shots/library.png shots/library-filter.png ||

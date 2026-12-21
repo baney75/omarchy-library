@@ -11,10 +11,13 @@ Item {
   height: size
 
   Shape {
-    anchors.fill: parent
+    width: 24
+    height: 24
+    transformOrigin: Item.TopLeft
+    scale: book.size / 24
     preferredRendererType: Shape.CurveRenderer
     ShapePath {
-      strokeWidth: Math.max(1.2, book.size * 0.085)
+      strokeWidth: 1.9
       strokeColor: book.color
       fillColor: "transparent"
       capStyle: ShapePath.RoundCap

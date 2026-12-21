@@ -399,7 +399,7 @@ Item {
         text: pages.eyebrow
         color: pages.theme.muted
         font.family: pages.theme.ui
-        font.pixelSize: Math.max(Style.font.caption, Math.round(pages.fontSize * 0.6))
+        font.pixelSize: Math.max(pages.theme.caption, Math.round(pages.fontSize * 0.76))
       }
 
       Text {
@@ -411,7 +411,7 @@ Item {
         font.family: pages.theme.text
         font.pixelSize: Math.round(pages.fontSize * (pages.theme.plain ? 1.6 : 1.9))
         font.weight: Font.Medium
-        font.letterSpacing: pages.theme.plain ? 0 : -0.2
+        font.letterSpacing: pages.theme.plain ? 0 : -0.65
         horizontalAlignment: pages.rtl ? Text.AlignRight : Text.AlignLeft
         // A long name ("Евангелие от Иоанна") is set smaller, not cut short.
         fontSizeMode: Text.HorizontalFit
@@ -423,7 +423,7 @@ Item {
         x: pages.rtl ? parent.width - width : 0
         y: Math.round(pages.line * 2.75)
         width: Math.round(pages.fontSize * 2.4)
-        height: Math.max(1, Style.spacing.hairline)
+        height: pages.theme.hairline
         color: pages.theme.accent
         opacity: 0.7
       }
@@ -452,7 +452,7 @@ Item {
           y: leaf.selected ? pages.tops[leaf.selected[0]] : 0
           width: parent.width + pages.washPad * 2
           height: leaf.selected ? pages.bottoms[leaf.selected[1]] - pages.tops[leaf.selected[0]] : 0
-          radius: Style.space(4)
+          radius: pages.theme.smallRadius
           color: pages.theme.selection
         }
       }
@@ -479,8 +479,8 @@ Item {
       text: (leaf.shown + 1) + " / " + pages.pageCount
       color: pages.theme.faint
       font.family: pages.theme.ui
-      font.pixelSize: Style.font.caption
-      font.letterSpacing: 0.5
+      font.pixelSize: pages.theme.caption
+      font.features: pages.figures
     }
   }
 

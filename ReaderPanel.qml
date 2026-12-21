@@ -283,7 +283,7 @@ Panel {
   }
 
   readonly property var htmlOptions: ({
-    redLetters: false, red: "#b2221c", plain: false, rtl: false, accent: theme.accent
+    redLetters: false, plain: theme.plain, rtl: theme.rtl, accent: theme.hex(theme.accent)
   })
 
   // ---- Moving through a book -----------------------------------------
@@ -551,7 +551,13 @@ Panel {
 
   // ---- Modes and keyboard --------------------------------------------
   function focusKeys() {
-    Qt.callLater(function() { catcher.forceActiveFocus(); });
+    Qt.callLater(function() {
+      if (root.typeOpen) catcher.forceActiveFocus();
+      else if (root.editingNote) noteField.forceActiveFocus();
+      else if (root.mode === "library" && libraryView.pane === "list") libraryView.focusList();
+      else if (root.mode === "search") searchView.focusField();
+      else catcher.forceActiveFocus();
+    });
   }
 
   function setMode(next) {
@@ -578,7 +584,7 @@ Panel {
 
   function back() {
     if (root.editingNote) { root.cancelNote(); return; }
-    if (root.typeOpen) { root.typeOpen = false; return; }
+    if (root.typeOpen) { root.toggleType(); return; }
     if (root.mode === "library") { libraryView.back(); return; }
     if (root.mode !== "read") { root.setMode("read"); return; }
     if (root.fullscreen) { root.toggleFullscreen(false); return; }
@@ -595,17 +601,18 @@ Panel {
       if (dx) root.turnPage(dx);
     } else if (root.mode === "library") libraryView.move(dx, dy);
     else if (root.mode === "search") searchView.move(dy);
+    else if (root.mode === "keys" && dy) keysView.scroll(dy);
   }
 
   function handleReturn() {
-    if (root.typeOpen) root.typeOpen = false;
+    if (root.typeOpen) root.toggleType();
     else if (root.mode === "read") { if (root.selectedVerse > 0) root.copyVerse(); }
     else if (root.mode === "library") libraryView.activate();
     else if (root.mode === "search") searchView.open(searchView.cursor);
   }
 
   function handleSpace(modifiers) {
-    if (root.typeOpen) root.typeOpen = false;
+    if (root.typeOpen) root.toggleType();
     else if (root.mode === "read") root.turnPage(modifiers & Qt.ShiftModifier ? -1 : 1);
     else if (root.mode === "library") libraryView.activate();
   }
@@ -618,7 +625,7 @@ Panel {
       else if (text === "-" || text === "_") root.adjustFont(-1);
       else if (text === "0") root.resetFont();
       else if (key === "o") root.setFollowTheme(root.store.followTheme !== true);
-      else if (key === "a") root.typeOpen = false;
+      else if (key === "a") root.toggleType();
       return;
     }
     if (root.mode === "library") { libraryView.typed(text); return; }
@@ -719,20 +726,66 @@ Panel {
     }
   }
 
+  component NavButton: Item {
+    id: nav
+    required property string label
+    required property string keyHint
+    required property string glyph
+    required property bool active
+    signal clicked()
+    width: frame.narrow ? Style.space(29) : navText.implicitWidth + Style.space(20)
+    height: parent.height
+
+    Text {
+      id: navText
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: frame.narrow ? nav.glyph : nav.label
+      font.family: frame.narrow ? theme.icons : theme.ui
+      font.pixelSize: theme.body
+      font.weight: nav.active ? Font.Bold : Font.Medium
+      color: nav.active || navMouse.containsMouse ? theme.accent : theme.muted
+    }
+
+    Rectangle {
+      visible: nav.active
+      anchors.bottom: parent.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: frame.narrow ? parent.width : navText.width
+      height: Style.space(3)
+      color: theme.accent
+    }
+
+    PanelToolTip {
+      visible: navMouse.containsMouse
+      text: nav.label + " (" + nav.keyHint + ")"
+      fontFamily: theme.ui
+    }
+
+    MouseArea {
+      id: navMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: nav.clicked()
+    }
+  }
+
   component ToolButton: PanelActionButton {
     property bool lit: false
     foreground: lit ? theme.accent : theme.soft
-    hoverColor: theme.strong
-    fontFamily: theme.ui
+    hoverColor: theme.accent
+    fontFamily: theme.icons
+    size: Style.space(frame.narrow ? 28 : 32)
     hasCursor: lit
   }
 
   component WindowButton: PanelActionButton {
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    size: Style.space(34)
+    size: Style.space(frame.narrow ? 28 : 32)
     foreground: theme.soft
-    hoverColor: theme.strong
-    fontFamily: theme.ui
+    hoverColor: theme.accent
+    fontFamily: theme.icons
   }
 
   component ChapterLink: Item {
@@ -747,7 +800,7 @@ Panel {
 
     Rectangle {
       anchors.fill: parent
-      radius: Style.cornerRadius
+      radius: theme.smallRadius
       color: linkMouse.containsMouse ? theme.hover : "transparent"
     }
 
@@ -766,14 +819,13 @@ Panel {
       }
       Text {
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(implicitWidth, Style.space(root.fullscreen ? 260 : 160))
+        width: Math.min(implicitWidth, Math.max(0, frame.width * 0.24 - Style.space(38)))
         elide: Text.ElideRight
         textFormat: Text.PlainText
         text: link.label
         color: linkMouse.containsMouse ? theme.strong : theme.soft
-        font.family: theme.label
-        font.italic: !theme.plain
-        font.pixelSize: Style.font.subtitle
+        font.family: theme.ui
+        font.pixelSize: theme.caption + 1
       }
     }
 
@@ -856,73 +908,69 @@ Panel {
         width: Math.min(parent.width, Style.space(1560))
         height: parent.height
         anchors.horizontalCenter: parent.horizontalCenter
-        readonly property int margin: Style.space(root.fullscreen ? 36 : 24)
+        readonly property bool narrow: width < Style.space(580)
+        readonly property int margin: Style.space(narrow ? 14 : root.fullscreen ? 36 : 24)
 
         Item {
           id: header
-          height: Math.max(Style.space(root.fullscreen ? 80 : 72), placeBlock.height + Style.space(20))
+          height: Style.space(frame.narrow ? 58 : root.fullscreen ? 80 : 68)
           anchors { left: parent.left; right: parent.right; top: parent.top }
+
+          Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: theme.hairline
+            color: theme.rule
+          }
 
           Item {
             id: placeBlock
             anchors.left: parent.left
-            anchors.leftMargin: frame.margin - Style.space(8)
+            anchors.leftMargin: frame.margin
+            anchors.right: tools.left
+            anchors.rightMargin: Style.space(12)
             anchors.verticalCenter: parent.verticalCenter
-            readonly property real available: Math.max(0, tools.x - x - Style.space(16))
-            width: Math.min(available, Math.max(eyebrow.implicitWidth, titleRow.implicitWidth) + Style.space(16))
-            height: titleRow.y + titleRow.implicitHeight + Style.space(4)
+            height: parent.height
             clip: true
 
-            Rectangle {
-              anchors.fill: parent
-              radius: Style.cornerRadius
-              color: placeMouse.containsMouse ? theme.wash : "transparent"
+            Book {
+              id: mark
+              anchors.verticalCenter: parent.verticalCenter
+              size: Style.space(frame.narrow ? 22 : 28)
+              color: theme.accent
             }
 
-            Caps {
-              id: eyebrow
-              x: Style.space(8)
-              y: Style.space(4)
-              width: Math.max(0, parent.width - Style.space(16))
-              text: {
-                if (root.mode === "library") return "Library";
-                if (root.mode === "search") return "Search";
-                if (root.mode === "keys") return "Keys";
-                if (root.translation) return Model.bookContext(root.book).label;
-                return "";
-              }
-              color: theme.muted
-              font.family: theme.ui
-            }
+            Column {
+              anchors.left: mark.right
+              anchors.leftMargin: Style.space(10)
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(3)
 
-            Row {
-              id: titleRow
-              x: Style.space(8)
-              y: eyebrow.y + eyebrow.implicitHeight + Style.space(4)
-              spacing: Style.space(7)
               Text {
-                id: titleText
-                width: Math.max(0, Math.min(implicitWidth, placeBlock.available - Style.space(16)))
-                elide: Text.ElideMiddle
+                width: parent.width
                 textFormat: Text.PlainText
-                text: root.mode === "library" ? "All books"
-                  : root.mode === "search" ? "Search"
-                  : root.mode === "keys" ? "Keys"
-                  : root.chapterTitle
-                color: theme.strong
-                font.family: theme.label
-                font.pixelSize: Style.font.heading + 1
-                font.weight: Font.DemiBold
-                font.features: ({ "lnum": 1 })
-              }
-              Text {
-                id: titleArrow
-                anchors.verticalCenter: titleText.verticalCenter
-                textFormat: Text.PlainText
-                text: ""
-                color: placeMouse.containsMouse ? theme.strong : theme.faint
+                text: root.mode === "library" ? "Bookshelf"
+                  : root.mode === "keys" ? "Keyboard shortcuts"
+                  : root.mode === "search" ? "Find a passage"
+                  : pages.bookTitle || "Library"
+                color: placeMouse.containsMouse ? theme.accent : theme.strong
                 font.family: theme.ui
-                font.pixelSize: Style.font.caption - 2
+                font.pixelSize: frame.narrow ? theme.heading : theme.heading + 3
+                font.weight: Font.Bold
+                font.letterSpacing: -0.4
+                elide: Text.ElideRight
+              }
+
+              Text {
+                visible: text !== ""
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.mode === "search" ? pages.bookTitle
+                  : root.mode === "read" && root.chapterTitle !== pages.bookTitle ? root.chapterTitle : ""
+                color: theme.muted
+                font.family: theme.ui
+                font.pixelSize: theme.caption + 1
+                elide: Text.ElideMiddle
               }
             }
 
@@ -939,64 +987,49 @@ Panel {
             id: tools
             anchors.right: parent.right
             anchors.rightMargin: frame.margin - Style.space(4)
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.space(frame.width >= Style.space(900) ? 6 : 4)
+            height: parent.height
+            spacing: Style.space(frame.narrow ? 1 : frame.width >= Style.space(900) ? 10 : 4)
 
-            Pill {
-              visible: frame.width >= Style.space(620)
-              anchors.verticalCenter: parent.verticalCenter
-              theme: theme
-              quiet: true
-              lead: root.translation && root.translation.translator ? root.translation.translator : ""
-              leadWidth: Style.space(120)
-              text: "EN"
+            NavButton {
+              label: "Library"
+              keyHint: "c"
+              glyph: "󰂺"
+              active: root.mode === "library"
+              onClicked: active ? root.setMode("read") : root.openLibrary(false)
+            }
+
+            NavButton {
+              label: "Search"
+              keyHint: "/"
+              glyph: ""
+              active: root.mode === "search"
+              onClicked: active ? root.setMode("read") : root.openSearch()
+            }
+
+            NavButton {
+              label: "Keys"
+              keyHint: "?"
+              glyph: "?"
+              active: root.mode === "keys"
+              onClicked: root.toggleMode("keys")
             }
 
             ToolButton {
               anchors.verticalCenter: parent.verticalCenter
               iconText: "Aa"
               fontFamily: theme.serif
-              fontSize: Style.font.body
-              size: Style.space(30) | 1
+              fontSize: theme.body
               tooltipText: root.typeOpen ? "" : "Text size and colours (a)"
               lit: root.typeOpen
               onClicked: root.toggleType()
             }
 
-            ToolButton {
-              anchors.verticalCenter: parent.verticalCenter
-              iconText: ""
-              tooltipText: "Search this book (/)"
-              lit: root.mode === "search"
-              onClicked: root.mode === "search" ? root.setMode("read") : root.openSearch()
-            }
-
-            ToolButton {
-              anchors.verticalCenter: parent.verticalCenter
-              iconText: "󰂺"
-              tooltipText: "Library (c)"
-              lit: root.mode === "library"
-              onClicked: root.mode === "library" ? root.setMode("read") : root.openLibrary(false)
-            }
-
-            ToolButton {
-              anchors.verticalCenter: parent.verticalCenter
-              iconText: ""
-              tooltipText: "Keys (?)"
-              lit: root.mode === "keys"
-              onClicked: root.toggleMode("keys")
-            }
-
-            Item { width: Style.space(6); height: 1 }
-
             Rectangle {
               anchors.verticalCenter: parent.verticalCenter
-              width: Math.max(1, Style.spacing.hairline)
-              height: Style.space(18)
+              width: theme.hairline
+              height: Style.space(20)
               color: theme.rule
             }
-
-            Item { width: Style.space(4); height: 1 }
 
             WindowButton {
               iconText: ""
@@ -1016,14 +1049,6 @@ Panel {
               tooltipText: "Close, and come back as the card"
               onClicked: root.hide(true)
             }
-          }
-
-          Rectangle {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            anchors.leftMargin: frame.margin
-            anchors.rightMargin: frame.margin
-            height: Math.max(1, Style.spacing.hairline)
-            color: theme.rule
           }
         }
 
@@ -1127,6 +1152,7 @@ Panel {
             name: "keys"
 
             KeysView {
+              id: keysView
               anchors.fill: parent
               theme: theme
             }
@@ -1166,20 +1192,20 @@ Panel {
 
         Item {
           id: footer
-          height: Style.space(root.fullscreen ? 48 : 42)
+          height: Style.space(54)
           anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
 
           Rectangle {
             anchors { left: parent.left; right: parent.right; top: parent.top }
             anchors.leftMargin: frame.margin
             anchors.rightMargin: frame.margin
-            height: Math.max(1, Style.spacing.hairline)
+            height: theme.hairline
             color: theme.rule
           }
 
           ChapterLink {
             id: previousLink
-            visible: root.mode === "read" && target !== null && !root.editingNote
+            visible: root.mode === "read" && target !== null && !root.editingNote && !middle.verseTools && !root.notice
             anchors.left: parent.left
             anchors.leftMargin: frame.margin - Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
@@ -1189,7 +1215,7 @@ Panel {
 
           ChapterLink {
             id: nextLink
-            visible: root.mode === "read" && target !== null && !root.editingNote
+            visible: root.mode === "read" && target !== null && !root.editingNote && !middle.verseTools && !root.notice
             anchors.right: parent.right
             anchors.rightMargin: frame.margin - Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
@@ -1216,24 +1242,24 @@ Panel {
               text: root.notice
               color: theme.strong
               font.family: theme.ui
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: theme.body
             }
 
             Row {
               visible: middle.verseTools
               anchors.centerIn: parent
-              spacing: Style.space(12)
+              spacing: Style.space(frame.narrow ? 6 : 16)
 
               Text {
+                visible: !frame.narrow
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                width: Math.min(implicitWidth, Style.space(root.fullscreen ? 260 : 150))
-                elide: Text.ElideRight
+                width: Math.min(implicitWidth, middle.width - Style.space(340))
+                elide: Text.ElideMiddle
                 text: root.selectedReference
                 color: theme.strong
-                font.family: theme.label
-                font.italic: !theme.plain
-                font.pixelSize: Style.font.subtitle
+                font.family: theme.ui
+                font.pixelSize: theme.body
                 font.features: ({ "lnum": 1 })
               }
 
@@ -1246,11 +1272,11 @@ Panel {
                     id: swatch
                     required property int index
                     readonly property bool on: root.verseHighlights[root.selectedVerse] === index + 1
-                    width: Style.space(20)
-                    height: Style.space(20)
-                    radius: Style.space(4)
-                    color: Util.alpha(theme.highlighter(index + 1), on || swatchMouse.containsMouse ? 1 : 0.72)
-                    border.width: on ? Math.max(2, Style.space(2)) : 0
+                    width: Style.space(frame.narrow ? 20 : 26)
+                    height: width
+                    radius: width / 2
+                    color: theme.highlighter(index + 1)
+                    border.width: on || swatchMouse.containsMouse ? Math.max(2, Style.space(2)) : 0
                     border.color: theme.strong
                     Text {
                       anchors.centerIn: parent
@@ -1258,7 +1284,7 @@ Panel {
                       text: swatch.index + 1
                       color: "#1b1b1b"
                       font.family: theme.ui
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: theme.caption
                       font.bold: swatch.on
                     }
                     MouseArea {
@@ -1301,31 +1327,35 @@ Panel {
               spacing: Style.space(12)
 
               Pill {
+                id: backButton
                 visible: root.mode === "read" && root.backLabel !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 theme: theme
                 quiet: true
-                icon: ""
-                text: root.backLabel
-                hint: "⌫"
+                text: "←  " + root.backLabel
+                maxWidth: Math.max(0, middle.width * 0.55)
                 onClicked: root.goBack()
               }
 
               Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, middle.width - (root.backLabel !== "" && root.mode === "read" ? Style.space(180) : 0))
+                width: Math.min(implicitWidth, Math.max(0, widthAvailable))
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 text: {
-                  if (root.mode === "library") return "type to filter by title or author · ↵ opens";
-                  if (root.mode === "search") return "↵ open · Esc back";
-                  if (root.mode === "keys") return "Esc back";
-                  return root.backLabel !== "" ? "Space next page · ? keys"
-                    : "Space next page · j k passage · c library · / search · ? keys";
+                  if (root.mode === "library") return libraryView.pane === "chapters"
+                    ? "Type a part number    ·    Enter to read    ·    Esc for books"
+                    : "↑ ↓  Choose a book    ·    Enter to open    ·    Esc to go back";
+                  if (root.mode === "search") return "↑ ↓  Choose a passage    ·    Enter to open    ·    Esc to go back";
+                  if (root.mode === "keys") return keysView.single ? "↑ ↓  Scroll    ·    Esc to return to reading" : "Esc to return to reading";
+                  return widthAvailable < Style.space(170) ? "?  Keys"
+                    : widthAvailable < Style.space(360) ? "Space  Next page    ·    ?  Keys"
+                    : "Space  Next page    ·    j / k  Select passage    ·    ?  Keys";
                 }
-                color: theme.faint
+                readonly property real widthAvailable: middle.width - (backButton.visible ? backButton.width + Style.space(12) : 0)
+                color: theme.muted
                 font.family: theme.ui
-                font.pixelSize: Style.font.caption
+                font.pixelSize: theme.caption
               }
             }
 
@@ -1336,26 +1366,34 @@ Panel {
                 id: noteLabel
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, Style.space(root.fullscreen ? 280 : 150))
-                elide: Text.ElideRight
+                width: frame.narrow ? 0 : Math.min(implicitWidth, middle.width * 0.28)
+                elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: root.selectedReference
                 color: theme.strong
-                font.family: theme.label
-                font.italic: !theme.plain
-                font.pixelSize: Style.font.subtitle
+                font.family: theme.ui
+                font.pixelSize: theme.body
               }
-              TextField {
-                id: noteField
-                anchors.left: noteLabel.right
-                anchors.leftMargin: Style.space(12)
+              Pill {
+                id: saveButton
+                theme: theme
+                primary: true
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                verticalPadding: Style.space(5)
-                placeholderText: "A note on this passage. Enter saves, Esc leaves it."
-                foreground: theme.strong
-                accent: theme.accent
-                font.family: theme.ui
+                text: "Save"
+                onClicked: root.commitNote()
+              }
+              LibraryField {
+                id: noteField
+                theme: theme
+                searchIcon: false
+                anchors.left: noteLabel.right
+                anchors.leftMargin: Style.space(12)
+                anchors.right: saveButton.left
+                anchors.rightMargin: Style.space(12)
+                anchors.verticalCenter: parent.verticalCenter
+                placeholderText: "Write a note"
+                hint: "Enter saves  ·  Esc cancels"
                 onAccepted: root.commitNote()
                 Keys.onPressed: function(event) {
                   if (event.key === Qt.Key_Escape) { root.cancelNote(); event.accepted = true; }

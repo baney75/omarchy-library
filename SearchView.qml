@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Commons
-import qs.Ui
 import "Model.js" as Model
 
 // Search as you type through the open book. Every word must appear; "a phrase"
@@ -18,16 +17,9 @@ Item {
   property var options: ({})
 
   readonly property bool editing: field.activeFocus
-  readonly property string abbrev: translation ? Model.bookName(translation, bookId) : ""
   readonly property string bookName: translation ? Model.bookName(translation, bookId) : ""
   readonly property int limit: 120
-  property string query: ""
-  // Where book names are long ("Евангелие от Иоанна 8:12"), the reference
-  // gets a line of its own over the words instead of a column that cuts it.
-  readonly property bool stacked: {
-    for (var i = 0; i < search.results.length; i++) if (String(search.results[i].reference).length > 18) return true;
-    return false;
-  }
+  property alias query: field.text
   property bool bookOnly: false
   property var results: []
   property int cursor: 0
@@ -37,17 +29,19 @@ Item {
   signal opened(string book, int chapter, int verse)
   signal dismissed()
 
-  readonly property int inset: Math.max(Style.space(24), Math.round((width - Style.space(820)) / 2))
+  readonly property int inset: theme.inset(width, 820)
+
+  function focusField() { field.forceActiveFocus(); }
 
   function show() {
-    field.text = "";
     search.query = "";
     search.results = [];
     search.cursor = 0;
-    field.forceActiveFocus();
+    search.focusField();
   }
 
   function run() {
+    debounce.stop();
     var text = search.query.trim();
     if (!search.translation || text === "" || !search.indexProvider) { search.results = []; search.cursor = 0; return; }
     var index = search.indexProvider();
@@ -87,17 +81,16 @@ Item {
 
   Timer { id: debounce; interval: 120; onTriggered: search.run() }
 
-  TextField {
+  LibraryField {
     id: field
-    anchors { left: parent.left; right: scope.left; top: parent.top }
+    theme: search.theme
+    anchors { left: parent.left; right: parent.right; top: parent.top }
     anchors.leftMargin: search.inset
-    anchors.rightMargin: Style.space(10)
-    anchors.topMargin: Style.space(14)
-    placeholderText: search.bookName !== "" ? "Search " + search.bookName : "Search this book"
-    foreground: search.theme.strong
-    accent: search.theme.accent
-    font.family: search.theme.ui
-    onTextChanged: { search.query = text; debounce.restart(); }
+    anchors.rightMargin: search.inset
+    anchors.topMargin: Style.space(search.height < Style.space(390) ? 16 : 22)
+    placeholderText: "Search this book"
+    hint: text.length ? "" : "Results appear as you type"
+    onTextChanged: debounce.restart()
     Keys.onPressed: function(event) {
       if (event.key === Qt.Key_Escape) {
         if (field.text !== "") field.text = "";
@@ -107,45 +100,31 @@ Item {
       else if (event.key === Qt.Key_Up) { search.move(-1); event.accepted = true; }
       else if (event.key === Qt.Key_PageDown) { search.move(6); event.accepted = true; }
       else if (event.key === Qt.Key_PageUp) { search.move(-6); event.accepted = true; }
-      else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { debounce.stop(); if (!search.results.length) search.run(); search.open(search.cursor); event.accepted = true; }
-    }
-  }
-
-  Row {
-    id: scope
-    anchors.right: parent.right
-    anchors.rightMargin: search.inset
-    anchors.verticalCenter: field.verticalCenter
-    spacing: Style.space(4)
-
-    Pill {
-      theme: search.theme
-      quiet: true
-      text: "This book"
-      current: true
+      else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+        if (debounce.running || !search.results.length) search.run();
+        search.open(search.cursor);
+        event.accepted = true;
+      }
     }
   }
 
   Text {
     id: status
-    anchors.left: parent.left
-    anchors.leftMargin: search.inset + Style.space(2)
-    anchors.right: parent.right
-    anchors.rightMargin: search.inset
+    anchors.left: field.left
+    anchors.right: field.right
     anchors.top: field.bottom
-    anchors.topMargin: Style.space(10)
+    anchors.topMargin: Style.space(18)
     textFormat: Text.PlainText
-    elide: Text.ElideRight
     text: {
-      var where = search.bookName;
-      if (search.query.trim() === "") return "Search this book as you type";
       var count = search.results.length;
-      if (count === 0) return "";
-      return (count >= search.limit ? "The first " + count + " passages" : (count === 1 ? "1 passage" : count + " passages")) + " in " + where + "  ·  ↑↓ move  ·  ↵ open";
+      if (!count) return "";
+      if (count >= search.limit) return "First " + count + " passages";
+      return count === 1 ? "1 passage" : count + " passages";
     }
-    color: search.theme.faint
+    color: search.theme.muted
     font.family: search.theme.ui
-    font.pixelSize: Style.font.caption
+    font.pixelSize: search.theme.body
+    font.weight: Font.DemiBold
   }
 
   ListView {
@@ -167,45 +146,50 @@ Item {
       readonly property bool atCursor: index === search.cursor
 
       width: list.width
-      height: snippet.y + snippet.height + Style.space(11)
+      height: snippet.y + snippet.height + Style.space(16)
 
       Rectangle {
         anchors.fill: parent
         anchors.topMargin: 1
         anchors.bottomMargin: 1
-        radius: Style.cornerRadius
-        color: hit.atCursor ? search.theme.hover : (hitMouse.containsMouse ? search.theme.wash : "transparent")
-        border.width: hit.atCursor ? Math.max(1, Style.space(1)) : 0
+        radius: search.theme.radius
+        color: hit.atCursor ? search.theme.selection : (hitMouse.containsMouse ? search.theme.hover : "transparent")
+        border.width: hit.atCursor ? search.theme.hairline : 0
         border.color: search.theme.accent
       }
 
       Text {
         id: reference
-        x: Style.space(12)
-        y: Style.space(11)
-        width: search.stacked ? parent.width - Style.space(24) : Style.space(132)
+        x: Style.space(16)
+        y: Style.space(14)
+        width: parent.width - x * 2
         textFormat: Text.PlainText
-        text: hit.modelData.reference
-        color: hit.atCursor ? search.theme.strong : search.theme.soft
-        font.family: search.stacked ? search.theme.label : search.theme.ui
-        font.pixelSize: search.stacked ? Style.font.body : Style.font.bodySmall
-        elide: Text.ElideRight
+        text: {
+          var prefix = search.bookName + " · ";
+          var reference = hit.modelData.reference;
+          return reference.indexOf(prefix) === 0 ? reference.slice(prefix.length) : reference;
+        }
+        color: hit.atCursor ? search.theme.accent : search.theme.muted
+        font.family: search.theme.ui
+        font.pixelSize: search.theme.caption + 1
+        font.weight: Font.DemiBold
+        elide: Text.ElideMiddle
       }
 
       Text {
         id: snippet
-        x: search.stacked ? Style.space(12) : reference.x + reference.width + Style.space(12)
-        width: parent.width - x - Style.space(12)
-        y: search.stacked ? reference.y + reference.height + Style.space(4) : Style.space(9)
+        x: reference.x
+        width: reference.width
+        y: reference.y + reference.height + Style.space(6)
         textFormat: Text.RichText
         text: hit.modelData.snippet
         color: search.theme.ink
         font.family: search.theme.text
-        font.pixelSize: Math.round((Style.font.subtitle + 1) * search.theme.scale)
-        lineHeight: 1.12 * search.theme.spread
+        font.pixelSize: Math.round(search.theme.heading * search.theme.scale)
+        lineHeight: 1.16 * search.theme.spread
         // The words run from their own side, whatever the snippet opens with.
         horizontalAlignment: search.theme.rtl ? Text.AlignRight : Text.AlignLeft
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
       }
 
       MouseArea {
@@ -218,27 +202,23 @@ Item {
     }
   }
 
-  // Before anything is typed, and when nothing answers.
   Column {
-    visible: search.results.length === 0
+    visible: !search.results.length && !debounce.running
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: status.bottom
-    anchors.topMargin: Math.max(Style.space(30), Math.round(parent.height * 0.16))
-    width: Math.min(Style.space(440), parent.width - search.inset * 2)
-    spacing: Style.space(10)
+    anchors.verticalCenter: list.verticalCenter
+    width: Math.min(Style.space(520), field.width)
+    spacing: Style.space(14)
 
     Text {
       width: parent.width
       horizontalAlignment: Text.AlignHCenter
       wrapMode: Text.WordWrap
       textFormat: Text.PlainText
-      text: search.query.trim() === ""
-        ? "Find a passage by the words in it."
-        : "Nothing in " + search.bookName + " has “" + search.query.trim() + "”."
+      text: search.query.trim() ? "No matching passages" : "Find the words you remember"
       color: search.theme.strong
       font.family: search.theme.serif
-      font.italic: true
-      font.pixelSize: Style.font.heading + 2
+      font.pixelSize: search.width < Style.space(540) ? search.theme.heading + 3 : search.theme.title
+      font.letterSpacing: -0.5
     }
 
     Text {
@@ -246,13 +226,13 @@ Item {
       horizontalAlignment: Text.AlignHCenter
       wrapMode: Text.WordWrap
       textFormat: Text.PlainText
-      lineHeight: 1.4
-      text: search.query.trim() === ""
-        ? "Every word you type must be in the passage.\n“darkness visible” in quotes is matched whole,\nand -word leaves passages out."
-        : "Try fewer words, or open another book from the library."
+      lineHeight: 1.45
+      text: search.query.trim()
+        ? "Try fewer words or choose a different book from the library."
+        : 'Each word must appear in the passage.\nUse "a phrase" for an exact match or -word to exclude a word.'
       color: search.theme.muted
       font.family: search.theme.ui
-      font.pixelSize: Style.font.bodySmall
+      font.pixelSize: search.theme.body
     }
   }
 }

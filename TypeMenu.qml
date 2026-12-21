@@ -20,11 +20,11 @@ Rectangle {
   signal resetRequested()
   signal followPicked(bool follow)
 
-  width: Style.space(292)
+  width: Math.min(Style.space(316), parent.width - Style.space(28))
   height: column.implicitHeight + Style.space(24)
-  radius: Style.cornerRadius
+  radius: menu.theme.radius
   color: theme.raised
-  border.width: Math.max(1, Style.spacing.hairline)
+  border.width: theme.hairline
   border.color: theme.rule
 
   // Clicks on the menu itself go no further.
@@ -43,8 +43,8 @@ Rectangle {
 
     width: Style.space(44)
     height: Style.space(36)
-    radius: Style.cornerRadius
-    color: letterMouse.pressed && live ? menu.theme.hover : (letterMouse.containsMouse && live ? menu.theme.hover : menu.theme.wash)
+    radius: menu.theme.radius
+    color: letterMouse.pressed && live ? menu.theme.hover : (letterMouse.containsMouse && live ? menu.theme.hover : menu.theme.paper)
     opacity: live ? 1 : 0.4
 
     Text {
@@ -62,9 +62,9 @@ Rectangle {
       y: Style.space(2)
       textFormat: Text.PlainText
       text: letter.delta < 0 ? "−" : "+"
-      color: menu.theme.muted
+      color: menu.theme.strong
       font.family: menu.theme.ui
-      font.pixelSize: Style.font.caption
+      font.pixelSize: menu.theme.caption
     }
 
     MouseArea {
@@ -90,7 +90,7 @@ Rectangle {
       Caps {
         anchors.verticalCenter: parent.verticalCenter
         text: "Text size"
-        color: menu.theme.muted
+        color: menu.theme.strong
         font.family: menu.theme.ui
       }
 
@@ -102,7 +102,7 @@ Rectangle {
         text: "Reset"
         color: resetMouse.containsMouse ? menu.theme.strong : menu.theme.accent
         font.family: menu.theme.ui
-        font.pixelSize: Style.font.caption
+        font.pixelSize: menu.theme.caption
 
         MouseArea {
           id: resetMouse
@@ -142,7 +142,7 @@ Rectangle {
       Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: menu.theme.hover
+        color: menu.theme.rule
       }
 
       Rectangle {
@@ -157,11 +157,11 @@ Rectangle {
 
     Item { width: 1; height: Style.space(2) }
 
-    Rectangle { width: parent.width; height: Math.max(1, Style.spacing.hairline); color: menu.theme.rule }
+    Rectangle { width: parent.width; height: menu.theme.hairline; color: menu.theme.rule }
 
     Caps {
       text: "Colours"
-      color: menu.theme.muted
+      color: menu.theme.strong
       font.family: menu.theme.ui
     }
 
@@ -170,14 +170,14 @@ Rectangle {
 
       Pill {
         theme: menu.theme
-        text: "Library colours"
+        text: "Library"
         current: !menu.followTheme
         onClicked: menu.followPicked(false)
       }
 
       Pill {
         theme: menu.theme
-        text: "Omarchy theme"
+        text: "Omarchy"
         current: menu.followTheme
         onClicked: menu.followPicked(true)
       }
@@ -187,10 +187,10 @@ Rectangle {
       width: parent.width
       wrapMode: Text.WordWrap
       textFormat: Text.PlainText
-      text: "Ctrl with the wheel, + or −, or a pinch.\nCtrl 0 resets  ·  o trades the colours"
-      color: menu.theme.faint
+      text: "Ctrl + wheel to resize  ·  Ctrl + 0 to reset\nPress o to switch colours"
+      color: menu.theme.muted
       font.family: menu.theme.ui
-      font.pixelSize: Style.font.caption
+      font.pixelSize: menu.theme.caption
       lineHeight: 1.25
     }
   }

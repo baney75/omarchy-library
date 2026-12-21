@@ -2,75 +2,54 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// The reader's tones. By default they are the Bible's own: the warm paper and
-// ink of the website (web/style.css), dark on a dark Omarchy theme and light
-// on a light one, with its red for the accent and the words of Christ. With
-// `followTheme` every tone is drawn from the bar's theme instead: one paper,
-// one ink and an accent only where the theme has one to give. Either way the
-// quieter inks are held to a contrast floor, so a caption is as readable on a
-// light page as on a dark one.
+// The Library palette follows the shell's light/dark setting. In Omarchy
+// mode all surfaces and interactive states derive from the live theme.
 QtObject {
   id: theme
 
   property QtObject bar: null
-  // Take the Omarchy theme's colours as they are, not the Bible's own.
   property bool followTheme: false
-
-  // ---- What the Omarchy theme gives --------------------------------------
   readonly property color shellPaper: Commons.Color.popups.background
   readonly property color shellInk: bar && bar.foreground !== undefined && bar.foreground.a > 0
     ? bar.foreground : Commons.Color.popups.text
   readonly property bool dark: Util.luminance(shellPaper) < 0.4
 
-  // ---- The Bible's own palette, as the website names it -------------------
-  readonly property var own: dark
-    ? ({ bg: "#0f0e0c", raised: "#171512", ink: "#ece6da", scr: "#cfcabf", soft: "#b9b0a1", faint: "#8a8275",
-         accent: "#eb4034", christ: "#f0857b", rule: 0.10, edge: 0.2, sel: 0.10, hlmix: 0.30 })
-    : ({ bg: "#f4efe4", raised: "#fbf8f1", ink: "#211d17", scr: "#3c3832", soft: "#4e473c", faint: "#6f6759",
-         accent: "#b2221c", christ: "#a82a22", rule: 0.13, edge: 0.2, sel: 0.10, hlmix: 0.42 })
-
-  readonly property color paper: followTheme ? shellPaper : own.bg
-  // What a menu or a popover is cut from, a step off the page.
-  readonly property color raised: followTheme ? shellPaper : own.raised
-  readonly property color themeInk: followTheme ? shellInk : own.ink
-
-  // Titles and anything that must stand out.
+  readonly property color paper: followTheme ? shellPaper : dark ? "#181b20" : "#ffffff"
+  readonly property color themeInk: !followTheme ? (dark ? "#f0f3f9" : "#191e27")
+    : contrast(shellInk, paper) >= 4.5 ? shellInk : Commons.Color.popups.text
   readonly property color strong: themeInk
-  // Scripture: a step under full strength, so the page reads as a calm tone
-  // and the headings, numbers and controls around it as the brighter layer.
-  // Never so far under that it stops being easy to read.
-  readonly property color ink: {
-    if (!followTheme) return floor(own.scr, 7);
-    var dimmed = Util.mix(themeInk, paper, 0.14);
-    return contrast(dimmed, paper) >= 9 ? dimmed : (contrast(Util.mix(themeInk, paper, 0.07), paper) >= 7 ? Util.mix(themeInk, paper, 0.07) : themeInk);
-  }
-  // Secondary text, captions, and the faintest text that still has to be
-  // read: the website's inks, each held to the same floor as the theme's.
-  readonly property color soft: followTheme ? tone(8.0) : floor(own.soft, 8.0)
-  readonly property color muted: followTheme ? tone(5.4) : floor(Util.mix(Qt.color(own.soft), Qt.color(own.faint), 0.5), 5.4)
-  readonly property color faint: followTheme ? tone(4.6) : floor(own.faint, 4.6)
-  // Rules, washes and fills.
-  readonly property color rule: Util.alpha(themeInk, followTheme ? (dark ? 0.16 : 0.2) : own.rule)
-  // The line around the panel itself, solid.
-  readonly property color edge: Util.mix(paper, themeInk, own.edge)
-  readonly property color wash: Util.alpha(themeInk, 0.055)
-  readonly property color hover: Util.alpha(themeInk, 0.09)
-  readonly property color selection: Util.mix(paper, themeInk, followTheme ? (dark ? 0.15 : 0.1) : own.sel)
+  readonly property color ink: floor(Util.mix(themeInk, paper, 0.09), 7)
+  readonly property color soft: tone(8)
+  readonly property color muted: followTheme ? tone(5.8) : dark ? "#b3bdcc" : "#586170"
+  readonly property color faint: tone(4.8)
+  readonly property color rule: followTheme ? Util.mix(paper, themeInk, 0.16) : dark ? "#363d48" : "#dde1e6"
+  readonly property color edge: followTheme ? Util.mix(paper, themeInk, 0.38) : dark ? "#69788e" : "#a5afbf"
+  readonly property color raised: followTheme ? Util.mix(paper, themeInk, 0.055) : dark ? "#21262e" : "#f5f7fa"
 
-  // The one accent. A monochrome theme has none to give, so there emphasis
-  // falls back to full-strength ink and the layout carries the rest.
-  readonly property color accent: !followTheme ? Qt.color(own.accent)
-    : (hasChroma(Commons.Color.accent) && contrast(Commons.Color.accent, paper) >= 3 ? Commons.Color.accent : themeInk)
-  readonly property color accentWash: Util.alpha(accent, dark ? 0.16 : 0.12)
-  readonly property color wordsOfChrist: !followTheme ? Qt.color(own.christ)
-    : (hasChroma(Commons.Color.urgent) && contrast(Commons.Color.urgent, paper) >= 3
-      ? Commons.Color.urgent : (dark ? "#e0766f" : "#a82a22"))
-  readonly property color searchHit: !followTheme || hasChroma(Commons.Color.accent) ? accent : (dark ? "#e5c07b" : "#8a5a00")
+  // Monochrome themes use weight, outlines and underlines for emphasis.
+  readonly property color accent: !followTheme ? (dark ? "#9cbaff" : "#224fca")
+    : hasChroma(Commons.Color.accent) ? floor(Commons.Color.accent, 5) : themeInk
+  readonly property color selection: followTheme ? Util.mix(paper, accent, dark ? 0.15 : 0.09)
+    : dark ? "#293859" : "#eaf0ff"
+  readonly property color hover: followTheme ? Util.mix(paper, accent, 0.07) : dark ? "#222c40" : "#f4f7ff"
+  readonly property color button: followTheme ? accent : dark ? "#335ecd" : "#214bc3"
+  readonly property color buttonText: followTheme ? paper : "#ffffff"
 
-  readonly property string ui: bar && bar.fontFamily ? bar.fontFamily : Style.font.family
-  // A family name rich text can ask for by name (the bar font is an alias).
+  // Keep the bar's icon font separate from the proportional interface.
+  readonly property string ui: "sans-serif"
   readonly property string icons: Style.font.resolvedFamily
   property string serif: ui
+  readonly property int radius: Style.space(8)
+  readonly property int smallRadius: Style.space(6)
+  readonly property int hairline: Math.max(1, Style.spacing.hairline)
+  readonly property int caption: Style.font.body
+  readonly property int body: Style.font.subtitle + 1
+  readonly property int heading: Style.font.heading
+  readonly property int title: Style.font.displayLarge
+
+  function inset(width, limit) {
+    return Math.max(Style.space(width < Style.space(580) ? 14 : 24), Math.round((width - Style.space(limit)) / 2));
+  }
 
   // ---- The script of the translation being read -----------------------
   // Literata sets Latin and Cyrillic. Every other script gets a serif of its
@@ -79,7 +58,7 @@ QtObject {
   // marks above and below it, Arabic carries its vowels over and under the
   // line, and Nastaliq runs downhill and wants the most room of all. `serif`
   // stays the face of the reader's own words; `text` is the face of
-  // Scripture, book names and references.
+  // the book and its references.
   property string language: "en"
   readonly property var scripts: ({
     zh: { families: ["Noto Serif CJK SC", "Noto Serif CJK TC", "Source Han Serif SC"], scale: 1.0, leading: 1.1, spread: 1.0, plain: true },
@@ -105,7 +84,7 @@ QtObject {
     for (var i = 0; i < wanted.length; i++) if (installed.indexOf(wanted[i]) >= 0) return wanted[i];
     return text;
   }
-  // Scripture's size and leading against Literata's.
+  // The text's size and leading against Literata's.
   readonly property real scale: script ? script.scale : 1
   readonly property real leading: script ? script.leading : 1
   // The same for a line whose height is a share of the font's own, as in
@@ -159,7 +138,7 @@ QtObject {
 
   // A highlighter laid on the paper: solid, so rich text can paint it.
   function highlightFill(index) {
-    return Util.mix(paper, Qt.color(highlighter(index)), followTheme ? (dark ? 0.3 : 0.38) : own.hlmix);
+    return Util.mix(paper, Qt.color(highlighter(index)), dark ? 0.30 : 0.38);
   }
 
   function hex(color) {

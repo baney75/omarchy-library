@@ -11,104 +11,132 @@ Item {
 
   readonly property var groups: [
     { title: "Pages", column: 0, rows: [
-      ["Space → l PgDn", "Next page, next part"],
+      ["Space → l PgDn", "Next page"],
       ["⇧Space ← h PgUp", "Previous page"],
       ["Home  End", "First and last page"],
-      ["[  ]", "Previous, next reading part"],
-      ["{  }", "Previous, next book"],
-      ["f", "Full screen and back"]
+      ["[  ]", "Previous or next part"],
+      ["{  }", "Previous or next book"],
+      ["f", "Toggle full screen"]
     ] },
-    { title: "Finding", column: 1, rows: [
+    { title: "Navigation", column: 1, rows: [
       ["c", "Library shelf"],
       ["g", "Find a book"],
       ["/", "Search this book"],
-      ["⌫", "Back to where you were"],
-      ["?", "These keys"],
+      ["⌫", "Return to last position"],
+      ["?", "Show shortcuts"],
       ["Esc", "Back, then close"]
     ] },
-    { title: "A passage", column: 0, rows: [
+    { title: "Passages", column: 0, rows: [
       ["j k ↓ ↑", "Next, previous passage"],
-      ["1–6  0", "Highlight · clear it"],
+      ["1–6  0", "Highlight or clear"],
       ["b", "Bookmark"],
       ["n", "Write a note"],
-      ["y  ↵", "Copy with its reference"]
+      ["y  ↵", "Copy with citation"]
     ] },
-    { title: "The page", column: 1, rows: [
+    { title: "Appearance", column: 1, rows: [
       ["+  −", "Larger, smaller text"],
-      ["Ctrl + − 0", "The same · 0 back to 18 px"],
-      ["Ctrl wheel", "Size the text; a pinch too"],
+      ["Ctrl + − 0", "Resize or reset to 18 px"],
+      ["Ctrl wheel / pinch", "Resize text"],
       ["a", "Text size and colours"],
-      ["o", "Library colours or the theme's"]
+      ["o", "Switch colour palette"]
     ] }
   ]
 
-  readonly property int column: Math.min(Style.space(430), Math.floor((width - Style.space(96)) / 2))
-  readonly property bool tight: height < Style.space(520)
+  readonly property bool single: width < Style.space(680)
+  readonly property bool tight: height < Style.space(580)
+  readonly property int gap: Style.space(tight ? 24 : 44)
 
-  Flow {
-    anchors.centerIn: parent
-    width: keys.column * 2 + Style.space(48)
-    spacing: Style.space(48)
+  function scroll(direction) {
+    viewport.contentY = Math.max(0, Math.min(viewport.contentHeight - viewport.height,
+      viewport.contentY + direction * viewport.height * 0.7));
+  }
 
-    Repeater {
-      model: 2
+  Flickable {
+    id: viewport
+    anchors.fill: parent
+    anchors.leftMargin: keys.theme.inset(keys.width, 960)
+    anchors.rightMargin: anchors.leftMargin
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    contentHeight: groupRow.implicitHeight + keys.gap * 2
+    contentWidth: width
+    onVisibleChanged: if (visible) contentY = 0
 
-      Column {
-        id: side
+    Row {
+      id: groupRow
+      width: parent.width
+      y: Math.max(keys.gap, (viewport.height - implicitHeight) / 2)
+      spacing: keys.gap
 
-        required property int index
-        width: keys.column
-        spacing: Style.space(14)
+      Repeater {
+        model: keys.single ? 1 : 2
 
-        Repeater {
-          model: keys.groups.filter(function(group) { return group.column === side.index; })
+        Column {
+          id: side
+          required property int index
+          width: keys.single ? groupRow.width : (groupRow.width - keys.gap) / 2
+          spacing: keys.gap
 
-          Column {
-            id: group
+          Repeater {
+            model: keys.groups.filter(function(group) { return keys.single || group.column === side.index; })
 
-            required property var modelData
-            width: side.width
-            spacing: Style.space(5)
+            Column {
+              id: group
+              required property var modelData
+              width: side.width
+              spacing: Style.space(keys.tight ? 6 : 10)
 
-            Caps {
-              text: group.modelData.title
-              color: keys.theme.strong
-              font.family: keys.theme.ui
-            }
+              Caps {
+                text: group.modelData.title
+                color: keys.theme.strong
+                font.family: keys.theme.ui
+                font.pixelSize: keys.theme.heading + 1
+              }
 
-            Rectangle { width: parent.width; height: Math.max(1, Style.spacing.hairline); color: keys.theme.rule }
+              Rectangle { width: parent.width; height: keys.theme.hairline; color: keys.theme.rule }
 
-            Repeater {
-              model: group.modelData.rows
+              Repeater {
+                model: group.modelData.rows
 
-              Item {
-                id: line
+                Item {
+                  id: line
+                  required property var modelData
+                  width: group.width
+                  height: Math.max(Style.space(keys.tight ? 24 : 28), description.implicitHeight)
 
-                required property var modelData
-                width: group.width
-                height: Style.space(keys.tight ? 20 : 24)
+                  Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: shortcut.implicitWidth + Style.space(14)
+                    height: Style.space(keys.tight ? 23 : 26)
+                    radius: keys.theme.smallRadius
+                    color: keys.theme.raised
+                    border.width: keys.theme.hairline
+                    border.color: keys.theme.rule
 
-                Text {
-                  width: Style.space(132)
-                  anchors.verticalCenter: parent.verticalCenter
-                  textFormat: Text.PlainText
-                  text: line.modelData[0]
-                  color: keys.theme.strong
-                  font.family: keys.theme.ui
-                  font.pixelSize: Style.font.bodySmall
-                  elide: Text.ElideRight
-                }
+                    Text {
+                      id: shortcut
+                      anchors.centerIn: parent
+                      textFormat: Text.PlainText
+                      text: line.modelData[0]
+                      color: keys.theme.strong
+                      font.family: keys.theme.ui
+                      font.pixelSize: keys.theme.caption + 1
+                      font.weight: Font.DemiBold
+                    }
+                  }
 
-                Text {
-                  x: Style.space(140)
-                  width: parent.width - x
-                  anchors.verticalCenter: parent.verticalCenter
-                  textFormat: Text.PlainText
-                  text: line.modelData[1]
-                  color: keys.theme.soft
-                  font.family: keys.theme.serif
-                  font.pixelSize: Style.font.body
-                  elide: Text.ElideRight
+                  Text {
+                    id: description
+                    x: Style.space(keys.tight ? 146 : 156)
+                    width: parent.width - x
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: line.modelData[1]
+                    color: keys.theme.soft
+                    font.family: keys.theme.ui
+                    font.pixelSize: keys.theme.body
+                    wrapMode: Text.WordWrap
+                  }
                 }
               }
             }
