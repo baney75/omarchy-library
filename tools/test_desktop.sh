@@ -49,7 +49,7 @@ for i in {1..120}; do
   sleep 0.1
 done
 if [[ $(panel ready 2>/dev/null || true) != yes ]]; then cat panel.log >&2; exit 1; fi
-for view in reader library search fullscreen dracula keys library-filter search-results search-open; do
+for view in reader library search fullscreen dracula divine quote quote-show keys library-filter search-results search-open; do
   result=$(panel renderView "$view")
   [[ $result == ok ]] || { echo "view $view failed: $result" >&2; cat panel.log >&2; exit 1; }
   sleep 0.7
@@ -60,6 +60,8 @@ if cmp -s shots/reader.png shots/library.png ||
    cmp -s shots/reader.png shots/search.png ||
    cmp -s shots/library.png shots/fullscreen.png ||
    cmp -s shots/library.png shots/dracula.png ||
+   cmp -s shots/dracula.png shots/divine.png ||
+   cmp -s shots/dracula.png shots/quote-show.png ||
    cmp -s shots/library.png shots/library-filter.png ||
    cmp -s shots/library.png shots/search-results.png ||
    cmp -s shots/search-results.png shots/search-open.png; then

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "sero.library",
   "name": "Library",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "0xSero",
   "license": "MIT",
-  "description": "A quiet, typeset library in the Omarchy bar: page-based reading for complete public-domain books, including Dostoevsky, Tolstoy, Chekhov, Gogol, Turgenev, Pushkin, Lovecraft, Poe, Wells, Stoker, Shelley, Doyle, Dickens, Verne and Milton, with a shelf, full-text search, highlights, notes and bookmarks. Local and offline with no account.",
+  "description": "A quiet, typeset library in the Omarchy bar: page-based reading for complete public-domain books, including Dante Alighieri, Dostoevsky, Tolstoy, Chekhov, Gogol, Turgenev, Pushkin, Lovecraft, Poe, Wells, Stoker, Shelley, Doyle, Dickens, Verne and Milton, with block quotes, italics and weight-aware typesetting, a shelf, full-text search, highlights, notes and bookmarks. Local and offline with no account.",
   "kinds": [
     "bar-widget"
   ],

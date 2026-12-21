@@ -38,16 +38,19 @@ ShellRoot {
       else if (view === "keys") r.setMode("keys")
       else if (view === "fullscreen") { r.toggleFullscreen(true); r.setMode("read"); return r.fullscreen ? "ok" : "failed" }
       else if (view === "dracula") { r.goTo("dracula", 1, 0); return r.translationId === "dracula" ? "ok" : "failed" }
+      else if (view === "divine") { r.goTo("divine-comedy", 2, 0); return r.translationId === "divine-comedy" ? "ok" : "failed" }
+      else if (view === "quote") { r.goTo("jekyll-hyde", 8, 0); return r.translationId === "jekyll-hyde" ? "ok" : "failed" }
+      else if (view === "quote-show") { r.pageView.showVerse(93); return r.pageView.page > 0 ? "ok" : "failed" }
       else if (view === "library-filter") {
         r.setMode("library"); r.libraryView.show(false); r.libraryView.setQuery("dostoevsky")
         return r.libraryView.rows.some(function(row) { return row.type === "book"; }) ? "ok" : "failed"
       }
       else if (view === "search-results") {
-        r.setMode("search"); r.searchView.show(); r.searchView.query = "underground"; r.searchView.run()
+        r.setMode("search"); r.searchView.show(); r.searchView.query = "Utterson"; r.searchView.run()
         return r.searchView.results.length > 0 ? "ok" : "failed"
       }
       else if (view === "search-open") {
-        r.setMode("search"); r.searchView.show(); r.searchView.query = "underground"; r.searchView.run()
+        r.setMode("search"); r.searchView.show(); r.searchView.query = "Utterson"; r.searchView.run()
         if (!r.searchView.results.length) return "failed"
         r.searchView.open(0)
         return r.mode === "read" && r.selectedVerse > 0 ? "ok" : "failed"

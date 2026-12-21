@@ -10,7 +10,7 @@ const read = (name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8")
 function loadModel() {
   const sandbox = { window: {}, console };
   vm.createContext(sandbox);
-  const names = ["CANON", "TRANSLATIONS", "hasBook", "bookName", "bookContext",
+  const names = ["CANON", "TRANSLATIONS", "hasBook", "bookName", "bookContext", "chapterItems",
     "chapterCount", "chapterLabel", "referenceLabel", "canonBook", "canonReference",
     "nextChapter", "verseData", "chapterFlow", "flowHtml", "paginate", "plainText",
     "buildSearchIndex", "search", "touchMark", "touchPlace", "translationAbbrev",
@@ -20,13 +20,13 @@ function loadModel() {
   return sandbox.Model;
 }
 
-test("all 89 public-domain editions are complete plugin data", () => {
+test("all 90 public-domain editions are complete plugin data", () => {
   const M = loadModel();
   const shelf = read("data/library.json");
-  assert.equal(M.CANON.length, 89);
-  assert.equal(shelf.books.length, 89);
-  assert.equal(M.TRANSLATIONS.length, 89);
-  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 89);
+  assert.equal(M.CANON.length, 90);
+  assert.equal(shelf.books.length, 90);
+  assert.equal(M.TRANSLATIONS.length, 90);
+  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 90);
   for (const row of shelf.books) {
     const book = read(`data/${row.id}/all.json`);
     assert.equal(M.hasBook(book, row.book), true, row.book);
@@ -45,8 +45,8 @@ test("reading flow, citations and whole-library search work", () => {
   assert.ok(notesRow);
   const notes = read("data/notes-underground/all.json");
   assert.equal(M.chapterCount(notes, notes.id), 22);
-  assert.equal(M.chapterLabel(notes, notes.id, 16), "IV");
-  assert.equal(M.referenceLabel(notes, notes.id, 16, 5), "Notes from Underground · IV · ¶5");
+  assert.equal(M.chapterLabel(notes, notes.id, 16), "Part II: À Propos of the Wet Snow · IV");
+  assert.equal(M.referenceLabel(notes, notes.id, 16, 5), "Notes from Underground · Part II: À Propos of the Wet Snow · IV · ¶5");
   const flow = M.chapterFlow(notes, notes.id, 1, { pixel: "", pageWidth: 600 });
   assert.ok(flow && flow.blocks && flow.blocks.length > 0);
   const html = M.flowHtml(flow, { accent: "#eb4034" });
@@ -59,6 +59,23 @@ test("reading flow, citations and whole-library search work", () => {
   const hits = M.search(index.concat(M.buildSearchIndex(town)), "\"underground\"", { accent: "#eb4034" }, 100, notes);
   assert.ok(hits.length > 0);
   assert.ok(hits.every((hit) => hit.text.toLowerCase().includes("underground")));
+});
+
+test("block quotes and inline emphasis render in the rich flow", () => {
+  const M = loadModel();
+  const meta = read("data/jekyll-hyde/all.json");
+  const items = M.chapterItems(meta, "jekyll-hyde", 8, { redLetters: false, plain: false, rtl: false });
+  assert.ok(items.some((item) => item.type === "verse" && item.quote === 1));
+  assert.ok(items.some((item) => item.html.includes("<i>")));
+  const flow = M.chapterFlow(meta, meta.id, 8, { pixel: "", pageWidth: 600 });
+  assert.ok(flow.blocks.some((block) => block.type === "bq" && block.level === 1));
+  const html = M.flowHtml(flow, {
+    line: 24, gap: 12, gutter: 30, indent: 14, numberSize: 14, labelSize: 11,
+    pixel: "", number: "#888888", soft: "#bbbbbb", strong: "#ffffff", accent: "#eb4034",
+    digit: 8, dash: 4
+  }).html;
+  assert.ok(html.includes("▎"));
+  assert.ok(!html.includes("undefined"));
 });
 
 test("reader marks are namespaced, clipped and do not mutate old state", () => {

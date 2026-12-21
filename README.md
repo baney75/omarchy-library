@@ -6,17 +6,18 @@ A quiet, typeset library in the Omarchy bar: full books set as pages instead of 
 
 ## Content
 
-89 complete public-domain editions, copied from the Library web collection at <https://library.sybilsolutions.ai/>:
+90 complete public-domain editions, copied from the Library web collection at <https://library.sybilsolutions.ai/>:
 
 - Fyodor Dostoevsky — *Notes from Underground*, *Crime and Punishment*, *The Brothers Karamazov*, *Demons*, *The Idiot*, *Poor Folk*, *White Nights*, *The Gambler*, *The Grand Inquisitor* and *The Dream of a Ridiculous Man*
 - Leo Tolstoy — *War and Peace*, *Anna Karenina*, *The Death of Ivan Ilyich*, *The Heavenly Christmas Tree*, *Where Love Is, God Is*, *The Young Tsar*, *A Confession*
 - Franz Kafka — *The Metamorphosis*
+- Dante Alighieri — *La Vita Nuova* (Rossetti) and *The Divine Comedy* (Longfellow)
 - Anton Chekhov — *The Duel*
 - Alexander Pushkin — *The Queen of Spades*
 - Nikolai Gogol — *Dead Souls*
 - Ivan Turgenev — *Fathers and Sons*
 - Bram Stoker — *Dracula*; Mary Shelley — *Frankenstein*; Arthur Conan Doyle — *The Adventures of Sherlock Holmes*
-- H. G. Wells, H. P. Lovecraft, Edgar Allan Poe, Charles Dickens, Jules Verne, John Milton, William Blake, Dante Alighieri, W. B. Yeats, Swami Vivekananda, Thomas à Kempis, Marcus Aurelius and more.
+- H. G. Wells, H. P. Lovecraft, Edgar Allan Poe, Charles Dickens, Jules Verne, John Milton, William Blake, Swami Vivekananda, Thomas à Kempis, Marcus Aurelius and more.
 
 Complete list, source URLs, licenses and edition notes are in [data/library.json](data/library.json), [LICENSES.md](LICENSES.md) and [SOURCE-STATUS.md](SOURCE-STATUS.md). Public-domain status was checked for each work; no modern protected translations are included.
 
@@ -39,7 +40,7 @@ o.bind("SUPER + CTRL + ALT + L", nil, "omarchy-shell shell toggle sero.library")
 
 Click the book mark in the bar to open the card; `f` turns it into a two-page full-screen spread. The first open starts at *Notes from Underground*.
 
-- **Pages** — each book is split into its original chapters or reading parts. Page turns carry into the next part, and each page has a hanging passage number and running folio.
+- **Pages** — each book is split into its original chapters or reading parts. Page turns carry into the next part, and each page has a hanging passage number and running folio. Source block quotes are set apart with an indented quote rule; italics, bold weights and small caps are preserved where the edition marks them.
 - **Library** — `c` lists all 89 books with covers, reading parts and *Continue reading*. Type to filter by title or author (`dostoevsky`, `dracula`); type a title with a part number (`dracula 12`) and Enter jumps there.
 - **Search** — `/` searches the open book as you type. Every word must appear; use `"a phrase"` or `-excluded`. Results show a highlighted snippet; Enter jumps to the passage.
 - **Study** — select passages with `j`/`k` or a click, then `1`–`6` highlight, `0` clear, `b` bookmark, `n` note, `y` copy with its citation. A temporary landing highlight marks a search jump.
