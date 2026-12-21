@@ -6,7 +6,7 @@ A quiet, typeset library in the Omarchy bar: full books set as pages instead of 
 
 ## Content
 
-90 complete public-domain editions, copied from the Library web collection at <https://library.sybilsolutions.ai/>:
+90 complete public-domain and openly licensed editions, copied from the Library web collection at <https://library.sybilsolutions.ai/>:
 
 - Fyodor Dostoevsky — *Notes from Underground*, *Crime and Punishment*, *The Brothers Karamazov*, *Demons*, *The Idiot*, *Poor Folk*, *White Nights*, *The Gambler*, *The Grand Inquisitor* and *The Dream of a Ridiculous Man*
 - Leo Tolstoy — *War and Peace*, *Anna Karenina*, *The Death of Ivan Ilyich*, *The Heavenly Christmas Tree*, *Where Love Is, God Is*, *The Young Tsar*, *A Confession*
@@ -21,7 +21,7 @@ A quiet, typeset library in the Omarchy bar: full books set as pages instead of 
 
 Complete list, source URLs, licenses and edition notes are in [data/library.json](data/library.json), [LICENSES.md](LICENSES.md) and [SOURCE-STATUS.md](SOURCE-STATUS.md). Public-domain status was checked for each work; no modern protected translations are included.
 
-Illustrated plate works such as Blake's *The Book of Job* appear as their plate captions in this page reader; the plate images remain on the website.
+Illustrated plate works such as Blake's *The Book of Job* appear as their plate captions in this page reader; the plate images remain on the website. Public-domain status is recorded primarily for the United States. One title, *The Life of Moses*, uses CC BY-NC 4.0 noncommercial terms rather than a public-domain dedication.
 
 ## Install
 

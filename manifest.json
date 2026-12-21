@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "author": "0xSero",
   "license": "MIT",
-  "description": "A quiet, typeset library in the Omarchy bar: page-based reading for complete public-domain books, including Dante Alighieri, Dostoevsky, Tolstoy, Chekhov, Gogol, Turgenev, Pushkin, Lovecraft, Poe, Wells, Stoker, Shelley, Doyle, Dickens, Verne and Milton, with block quotes, italics and weight-aware typesetting, a shelf, full-text search, highlights, notes and bookmarks. Local and offline with no account.",
+  "description": "A quiet, typeset library in the Omarchy bar: page-based reading for complete public-domain and openly licensed books, including Dante Alighieri, Dostoevsky, Tolstoy, Chekhov, Gogol, Turgenev, Pushkin, Lovecraft, Poe, Wells, Stoker, Shelley, Doyle, Dickens, Verne and Milton, with block quotes, italics and weight-aware typesetting, a shelf, full-text search, highlights, notes and bookmarks. Local and offline with no account.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,7 +14,7 @@
   },
   "barWidget": {
     "displayName": "Library",
-    "description": "Read complete public-domain books without leaving the desktop.",
+    "description": "Read complete public-domain and openly licensed books without leaving the desktop.",
     "category": "Reference",
     "aliases": [
       "books",
