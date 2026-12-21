@@ -1,0 +1,9 @@
+{
+  "name": "omarchy-library",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {}
+}
