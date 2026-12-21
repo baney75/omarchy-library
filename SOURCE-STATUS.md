@@ -94,6 +94,13 @@ The requested reading list contains **51 new titles**, plus the existing La Vita
 - **The Yellow Wallpaper** — Charlotte Perkins Gilman: Public domain in the USA · Project Gutenberg #1952; [https://www.gutenberg.org/ebooks/1952](https://www.gutenberg.org/ebooks/1952).
 - **The Young Tsar** — Leo Tolstoy: Public-domain source text · CC0 edition contributions; [Standard Ebooks](https://standardebooks.org/ebooks/leo-tolstoy/short-fiction/various-translators).
 
+### Pilgrimage and fantasy
+
+Both English novels are public domain in the United States. Standard Ebooks releases its editorial work under CC0. The offline reading texts omit the publisher’s front matter and editorial endnotes. Page estimates use 250 words per page.
+
+- John Bunyan, [*The Pilgrim’s Progress*](https://standardebooks.org/ebooks/john-bunyan/the-pilgrims-progress) (1678 and 1684). [Source revision](https://github.com/standardebooks/john-bunyan_the-pilgrims-progress/tree/f004dee3d9bb48bb34c2977b09b251aed9fd3f52/src/epub/text). Each part begins with Bunyan’s verse preface. The added scene titles divide the two continuous narratives into shorter reading parts for navigation and bookmarks.
+- George MacDonald, [*Phantastes*](https://standardebooks.org/ebooks/george-macdonald/phantastes) (1858). [Source revision](https://github.com/standardebooks/george-macdonald_phantastes/tree/37db2982d83d3fe7f2e5a624dc8f411a87aa0380/src/epub/text). All 25 chapters retain their numbering. The three opening epigraphs precede Chapter I. The inline symbol in Chapter XIX appears as the edition’s bracketed image description.
+
 ## Not imported: permission or translation rights unavailable
 
 ### Fear and Trembling

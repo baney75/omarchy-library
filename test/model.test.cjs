@@ -20,13 +20,13 @@ function loadModel() {
   return sandbox.Model;
 }
 
-test("all 90 public-domain editions are complete plugin data", () => {
+test("all 92 editions are complete plugin data", () => {
   const M = loadModel();
   const shelf = read("data/library.json");
-  assert.equal(M.CANON.length, 90);
-  assert.equal(shelf.books.length, 90);
-  assert.equal(M.TRANSLATIONS.length, 90);
-  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 90);
+  assert.equal(M.CANON.length, 92);
+  assert.equal(shelf.books.length, 92);
+  assert.equal(M.TRANSLATIONS.length, 92);
+  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 92);
   for (const row of shelf.books) {
     const book = read(`data/${row.id}/all.json`);
     assert.equal(M.hasBook(book, row.book), true, row.book);
@@ -35,6 +35,25 @@ test("all 90 public-domain editions are complete plugin data", () => {
     assert.equal(M.chapterCount(book, row.book), row.parts, row.book);
     assert.ok(M.chapterLabel(book, row.book, 1).length > 0, row.book);
     if (row.cover) assert.ok(fs.statSync(path.join(root, "assets", "covers", path.basename(row.cover))).size > 100, `${row.book} cover`);
+  }
+});
+
+test("both pilgrimages and all 25 chapters of Phantastes are navigable", () => {
+  const M = loadModel();
+  const pilgrim = read("data/pilgrims-progress/all.json");
+  const phantastes = read("data/phantastes/all.json");
+  assert.equal(M.chapterLabel(pilgrim, pilgrim.id, 16), "Part II · Christiana and Her Children");
+  assert.match(pilgrim.chapters[1][0][2], /wilderness of this world/);
+  assert.match(pilgrim.chapters.at(-1).at(-1)[2], /I bid my reader Adieu/);
+  assert.ok(M.chapterFlow(pilgrim, pilgrim.id, 1, {}).blocks.some(b => b.type === "q"));
+  assert.equal(M.chapterCount(phantastes, phantastes.id), 25);
+  const hits = M.search(M.buildSearchIndex(phantastes), '"lost my shadow"', {}, 10, phantastes);
+  assert.ok(hits.some(row => row.chapter === 25 && row.reference.includes("Chapter XXV")));
+  for (const book of [pilgrim, phantastes]) {
+    for (const [i, part] of book.chapters.entries()) {
+      const key = M.verseKey(book.id, i + 1, part.at(-1)[0]);
+      assert.equal(M.touchMark({}, "bookmarks", key, 1, 1000).bookmarks?.[key], 1, key);
+    }
   }
 });
 
