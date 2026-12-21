@@ -20,13 +20,13 @@ function loadModel() {
   return sandbox.Model;
 }
 
-test("all 90 public-domain editions are complete plugin data", () => {
+test("all 93 editions are complete plugin data", () => {
   const M = loadModel();
   const shelf = read("data/library.json");
-  assert.equal(M.CANON.length, 90);
-  assert.equal(shelf.books.length, 90);
-  assert.equal(M.TRANSLATIONS.length, 90);
-  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 90);
+  assert.equal(M.CANON.length, 93);
+  assert.equal(shelf.books.length, 93);
+  assert.equal(M.TRANSLATIONS.length, 93);
+  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 93);
   for (const row of shelf.books) {
     const book = read(`data/${row.id}/all.json`);
     assert.equal(M.hasBook(book, row.book), true, row.book);
@@ -36,6 +36,33 @@ test("all 90 public-domain editions are complete plugin data", () => {
     assert.ok(M.chapterLabel(book, row.book, 1).length > 0, row.book);
     if (row.cover) assert.ok(fs.statSync(path.join(root, "assets", "covers", path.basename(row.cover))).size > 100, `${row.book} cover`);
   }
+});
+
+test("the epics retain every book, prose argument and verse line", () => {
+  const M = loadModel();
+  for (const [id, count, lines, ending] of [
+    ["paradise-lost", 12, 10565, "their solitary way."],
+    ["odyssey", 24, 14915, "peace between the foes."],
+    ["aeneid", 12, 13699, "rushing through the wound."],
+  ]) {
+    const book = read(`data/${id}/all.json`);
+    assert.equal(M.chapterCount(book, id), count);
+    let verses = 0;
+    for (let chapter = 1; chapter <= count; chapter++) {
+      const { blocks } = M.chapterFlow(book, id, chapter, {});
+      assert.equal(blocks[0].text, "The Argument");
+      assert.equal(blocks[1].type, "p");
+      assert.ok(blocks.length > 2 && blocks.slice(2).every(b => b.type === "q"));
+      verses += blocks.length - 2;
+      const key = M.verseKey(id, chapter, book.chapters[chapter - 1].length);
+      assert.equal(M.touchMark({}, "bookmarks", key, 1, 1000).bookmarks?.[key], 1, key);
+    }
+    assert.equal(verses, lines, id);
+    assert.ok(book.chapters.at(-1).at(-1)[2].endsWith(ending));
+  }
+  const lost = read("data/paradise-lost/all.json");
+  const hits = M.search(M.buildSearchIndex(lost), '"hand in hand"', {}, 10, lost);
+  assert.ok(hits.some(hit => hit.chapter === 12 && hit.reference.includes("Book XII")));
 });
 
 test("reading flow, citations and whole-library search work", () => {

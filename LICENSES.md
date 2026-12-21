@@ -124,6 +124,10 @@ From the USFM editions at eBible.org, built by `tools/fetch_world.sh`. Footnotes
 
 The Indonesian and Urdu editions may not be sold; the Urdu one may not be altered. This plugin is free and prints their words as published, which those licences allow. Check them before any commercial use.
 
+## Epic poetry
+
+The [English reading texts](SOURCE-STATUS.md#epic-poetry) are in the public domain in the United States. Standard Ebooks dedicates its contributions under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The original covers use Literata and carry the repository’s MIT license.
+
 ## Literata
 
 Copyright 2022 The Literata Project Authors (https://github.com/googlefonts/literata).

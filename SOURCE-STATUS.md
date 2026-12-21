@@ -1,6 +1,6 @@
 # Requested reading list: source and rights audit
 
-The requested reading list contains **51 new titles**, plus the existing La Vita Nuova: **52 unique works**. All **38** reading-list works with reusable complete English editions are included, and the Library now holds **89 complete English editions** after adding verified Project Gutenberg public-domain classics. The remaining **14** reading-list works are not accompanied by excerpts, summaries, generated covers, or protected mirrors.
+The requested reading list contains **51 new titles**, plus the existing La Vita Nuova: **52 unique works**. All **38** reading-list works with reusable complete English editions are included, and the original collection reached **89 complete English editions** after adding verified Project Gutenberg public-domain classics. The remaining **14** reading-list works are not accompanied by excerpts, summaries, generated covers, or protected mirrors.
 
 ## Complete local editions
 
@@ -93,6 +93,14 @@ The requested reading list contains **51 new titles**, plus the existing La Vita
 - **The Willows** — Algernon Blackwood: Public domain in the USA; [https://www.gutenberg.org/ebooks/11438](https://www.gutenberg.org/ebooks/11438).
 - **The Yellow Wallpaper** — Charlotte Perkins Gilman: Public domain in the USA · Project Gutenberg #1952; [https://www.gutenberg.org/ebooks/1952](https://www.gutenberg.org/ebooks/1952).
 - **The Young Tsar** — Leo Tolstoy: Public-domain source text · CC0 edition contributions; [Standard Ebooks](https://standardebooks.org/ebooks/leo-tolstoy/short-fiction/various-translators).
+
+### Epic poetry
+
+Each book opens with the prose summary from the edition. Verse line breaks and emphasis follow the linked Standard Ebooks texts. These reading editions omit publisher material and Bryant’s preface. Page estimates use 250 words per page.
+
+- John Milton, [*Paradise Lost*](https://standardebooks.org/ebooks/john-milton/paradise-lost). The 1674 arrangement in twelve books, including the arguments. [Source revision](https://github.com/standardebooks/john-milton_paradise-lost/tree/e69643a53b454045149962fcccfa272c73efc093/src/epub/text).
+- Homer, [*The Odyssey*](https://standardebooks.org/ebooks/homer/the-odyssey/william-cullen-bryant). William Cullen Bryant’s English translation in 24 books, with the individual book titles. [Source revision](https://github.com/standardebooks/homer_the-odyssey_william-cullen-bryant/tree/0fd7f8285a233a3763fc0d02af5a087089a24234/src/epub/text).
+- Virgil, [*The Aeneid*](https://standardebooks.org/ebooks/virgil/the-aeneid/john-dryden). John Dryden’s English translation in twelve books. [Source revision](https://github.com/standardebooks/virgil_the-aeneid_john-dryden/tree/c9321a551f187d0f671fea9789f36cc696d8ce71/src/epub/text).
 
 ## Not imported: permission or translation rights unavailable
 
