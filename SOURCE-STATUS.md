@@ -1,6 +1,6 @@
 # Requested reading list: source and rights audit
 
-The requested reading list contains **51 new titles**, plus the existing La Vita Nuova: **52 unique works**. All **38** reading-list works with reusable complete English editions are included, and the Library now holds **89 complete English editions** after adding verified Project Gutenberg public-domain classics. The remaining **14** reading-list works are not accompanied by excerpts, summaries, generated covers, or protected mirrors.
+The requested reading list contains **51 new titles**, plus the existing La Vita Nuova: **52 unique works**. All **38** reading-list works with reusable complete English editions are included, and the original collection reached **89 complete English editions** after adding verified Project Gutenberg public-domain classics. The remaining **14** reading-list works are not accompanied by excerpts, summaries, generated covers, or protected mirrors.
 
 ## Complete local editions
 
@@ -93,6 +93,14 @@ The requested reading list contains **51 new titles**, plus the existing La Vita
 - **The Willows** — Algernon Blackwood: Public domain in the USA; [https://www.gutenberg.org/ebooks/11438](https://www.gutenberg.org/ebooks/11438).
 - **The Yellow Wallpaper** — Charlotte Perkins Gilman: Public domain in the USA · Project Gutenberg #1952; [https://www.gutenberg.org/ebooks/1952](https://www.gutenberg.org/ebooks/1952).
 - **The Young Tsar** — Leo Tolstoy: Public-domain source text · CC0 edition contributions; [Standard Ebooks](https://standardebooks.org/ebooks/leo-tolstoy/short-fiction/various-translators).
+
+### Aristotle and the Greek philosophers
+
+These editions retain the reading texts and omit publisher material, editorial notes and indexes. Page estimates use 250 words per page.
+
+- Aristotle, [*Nicomachean Ethics*](https://standardebooks.org/ebooks/aristotle/nicomachean-ethics/f-h-peters). F. H. Peters’s translation. The thirteen divisions in the ten books have their own reading parts, with all 116 chapter headings inside them. The diagram in Book V uses the edition’s text description in brackets. The foreword and preface are omitted. [Source revision](https://github.com/standardebooks/aristotle_nicomachean-ethics_f-h-peters/tree/1f59756219fdd2e822f1f4614f5b08de97fe1b7f/src/epub/text).
+- Aristotle, [*Poetics*](https://www.gutenberg.org/ebooks/6763). Ingram Bywater’s *On the Art of Poetry*. All 26 chapters retain their numbering and the transliterated examples in Chapter 22. The descriptive chapter titles are new. Gilbert Murray’s preface is omitted.
+- Diogenes Laërtius, [*The Lives and Opinions of Eminent Philosophers*](https://www.gutenberg.org/ebooks/57342). C. D. Yonge’s translation, with his preface and all ten books. Each life has a direct entry, including Anaxagoras, who is missing from the printed contents, and Pyrrho, whose heading uses a smaller type. The longer entries for Plato, Zeno and Epicurus have additional reading parts. Book VI covers Diogenes of Sinope, while Book IX includes his namesake from Apollonia.
 
 ## Not imported: permission or translation rights unavailable
 
