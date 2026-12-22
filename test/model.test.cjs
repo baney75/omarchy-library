@@ -20,13 +20,13 @@ function loadModel() {
   return sandbox.Model;
 }
 
-test("all 90 public-domain editions are complete plugin data", () => {
+test("all 97 editions are complete plugin data", () => {
   const M = loadModel();
   const shelf = read("data/library.json");
-  assert.equal(M.CANON.length, 90);
-  assert.equal(shelf.books.length, 90);
-  assert.equal(M.TRANSLATIONS.length, 90);
-  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 90);
+  assert.equal(M.CANON.length, 97);
+  assert.equal(shelf.books.length, 97);
+  assert.equal(M.TRANSLATIONS.length, 97);
+  assert.equal(new Set(shelf.books.map((book) => book.id)).size, 97);
   for (const row of shelf.books) {
     const book = read(`data/${row.id}/all.json`);
     assert.equal(M.hasBook(book, row.book), true, row.book);
@@ -36,6 +36,37 @@ test("all 90 public-domain editions are complete plugin data", () => {
     assert.ok(M.chapterLabel(book, row.book, 1).length > 0, row.book);
     if (row.cover) assert.ok(fs.statSync(path.join(root, "assets", "covers", path.basename(row.cover))).size > 100, `${row.book} cover`);
   }
+});
+
+test("Socratic readings keep speakers, landmarks and the last bookmark in each part", () => {
+  const M = loadModel();
+  for (const [id, parts, chapter, phrase] of [
+    ["euthyphro", 3, 3, "the point which I should"],
+    ["apology", 4, 3, "the unexamined life"],
+    ["crito", 2, 2, "why have you come"],
+    ["alcibiades-i", 7, 7, "eye of another"],
+    ["alcibiades-ii", 2, 2, "offer prayer to Zeus"],
+    ["republic", 27, 18, "underground den"],
+    ["memorabilia", 39, 1, "who indicted Socrates"],
+  ]) {
+    const book = read(`data/${id}/all.json`);
+    assert.equal(M.chapterCount(book, id), parts, id);
+    const hits = M.search(M.buildSearchIndex(book), `"${phrase}"`, {}, 10, book);
+    assert.ok(hits.some(hit => hit.chapter === chapter), id);
+    for (const [index, part] of book.chapters.entries()) {
+      const key = M.verseKey(id, index + 1, part.at(-1)[0]);
+      assert.equal(M.touchMark({}, "bookmarks", key, 1, 1000).bookmarks?.[key], 1, key);
+    }
+  }
+  const first = read("data/alcibiades-i/all.json");
+  const second = read("data/alcibiades-ii/all.json");
+  assert.match(first.chapters[1][1][2], /^Socrates: I dare say/);
+  assert.match(first.chapters[1][2][2], /^Alcibiades: Perhaps/);
+  assert.equal(second.translator, "Matthew Knight");
+  assert.match(second.chapters.at(-1).at(-1)[2], /victory over your lovers\.$/);
+  const memories = read("data/memorabilia/all.json");
+  assert.equal(M.chapterLabel(memories, "memorabilia", 30), "Book III · Chapter XIII");
+  assert.equal(M.chapterLabel(memories, "memorabilia", 39), "Book IV · Chapter VIII");
 });
 
 test("reading flow, citations and whole-library search work", () => {

@@ -1,6 +1,6 @@
 # Requested reading list: source and rights audit
 
-The requested reading list contains **51 new titles**, plus the existing La Vita Nuova: **52 unique works**. All **38** reading-list works with reusable complete English editions are included, and the Library now holds **89 complete English editions** after adding verified Project Gutenberg public-domain classics. The remaining **14** reading-list works are not accompanied by excerpts, summaries, generated covers, or protected mirrors.
+The requested reading list contains **51 new titles**, plus the existing La Vita Nuova: **52 unique works**. All **38** reading-list works with reusable complete English editions are included, and the original collection reached **89 complete English editions** after adding verified Project Gutenberg public-domain classics. The remaining **14** reading-list works are not accompanied by excerpts, summaries, generated covers, or protected mirrors.
 
 ## Complete local editions
 
@@ -93,6 +93,18 @@ The requested reading list contains **51 new titles**, plus the existing La Vita
 - **The Willows** — Algernon Blackwood: Public domain in the USA; [https://www.gutenberg.org/ebooks/11438](https://www.gutenberg.org/ebooks/11438).
 - **The Yellow Wallpaper** — Charlotte Perkins Gilman: Public domain in the USA · Project Gutenberg #1952; [https://www.gutenberg.org/ebooks/1952](https://www.gutenberg.org/ebooks/1952).
 - **The Young Tsar** — Leo Tolstoy: Public-domain source text · CC0 edition contributions; [Standard Ebooks](https://standardebooks.org/ebooks/leo-tolstoy/short-fiction/various-translators).
+
+### Socrates and his students
+
+Plato and Xenophon give different accounts of Socrates. The two dialogues named for Alcibiades have separate authorship notes. The reading texts omit editorial endnotes and publisher material. Long dialogues have shorter, numbered reading parts so the last paragraph of each part can be bookmarked. Page estimates use 250 words per page.
+
+- Plato, [*Euthyphro*](https://standardebooks.org/ebooks/plato/dialogues/benjamin-jowett). Benjamin Jowett’s translation and introduction. The second half of the dialogue opens with the question about piety and divine love. [Source revision](https://github.com/standardebooks/plato_dialogues_benjamin-jowett/tree/571dd78b4d860bc460b648c4f1b16c2423b6ed96/src/epub/text).
+- Plato, [*Apology of Socrates*](https://standardebooks.org/ebooks/plato/dialogues/benjamin-jowett). Jowett’s translation and introduction. The two breaks in the defense mark the verdict and sentence. The reading parts use descriptive titles.
+- Plato, [*Crito*](https://standardebooks.org/ebooks/plato/dialogues/benjamin-jowett). Jowett’s translation and introduction. The cast, setting and speaker names follow the same Standard Ebooks edition as *Euthyphro*.
+- Attributed to Plato, [*Alcibiades I*](https://www.gutenberg.org/ebooks/1676). Jowett’s Appendix I discusses the disputed authorship before his introduction. The six dialogue headings were added for navigation.
+- Pseudo-Plato, [*Alcibiades II*](https://www.gutenberg.org/ebooks/1677). The [prefatory note in Appendix II](https://www.gutenberg.org/cache/epub/1677/pg1677-images.html) credits Mr. Knight, Jowett’s secretary, with the translation. [Matthew Knight](https://moderntranslationproject.com/plato/alcibiades-2/knight/) is credited here. The dialogue and prefatory note are included.
+- Plato, [*The Republic*](https://standardebooks.org/ebooks/plato/dialogues/benjamin-jowett). All ten books of Jowett’s translation from the same Standard Ebooks collection, with the cast and setting. The separate introductory essay is omitted. Each reading part gives its book and position within that book.
+- Xenophon, [*The Memorabilia of Socrates*](https://www.gutenberg.org/ebooks/1177). H. G. Dakyns’s translation in four books and 39 chapters. The source prints XII twice in Book III. The second is labeled XIII in the chapter list. The embedded quotations are retained and the translator’s footnotes are omitted.
 
 ## Not imported: permission or translation rights unavailable
 
